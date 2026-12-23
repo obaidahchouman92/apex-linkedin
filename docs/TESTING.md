@@ -50,12 +50,12 @@ The end-to-end test uses the real API and the real worker code. It does not clic
 | LinkedIn connection, and one text, image and carousel post | 22 and 23 December |
 | Assistant with the brief's four example questions, recommendations, trick message | 23 December |
 | The signed-in pages at desktop, tablet and phone size, with filled, empty and error states | 22 and 23 December, laptop |
+| Alert emails after a failed simulated post and after stopping and restarting the worker, on Railway | 23 December |
+| Demo account on Railway: reset and sign-in | 23 December |
+| 2FA with an authenticator app on a phone, on Railway | 23 December |
 
 ## Not checked yet
 
-- 2FA with a real phone
-- Alert emails on Railway
 - Reading documents on Railway
-- The demo reset on Railway
 - Production environment, which is still empty
 - Automatic browser tests and load tests do not exist

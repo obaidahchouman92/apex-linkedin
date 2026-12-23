@@ -46,7 +46,7 @@ Numbers follow the sections of the project brief.
 | 2.7c | OpenRouter, permission checks, history, follow-ups | Server injects the user ID; conversations stored | Real | Cross-user tool test | Working | `packages/ai/src/assistant.test.ts`: "show nothing of another user"; `apps/api/src/engagement.test.ts`: conversations are saved, continued and private |
 | 2.7d | Grounded, isolated, no secrets | Safe fields and source labels only | Real | Injection and missing-data tests | Working | `packages/ai/src/assistant.test.ts`: read-only tools, no tokens, hostile text, missing data. Owner, live on Railway, 23 December: said when data was missing or a sample |
 | 2.8a | Register, login, verify, reset | Better Auth and email API | Real | Integration tests | Working | `apps/api/src/auth.test.ts`. Owner, live on Railway, 22 December: registration with a real email, confirmation and sign-in |
-| 2.8b | Authenticator 2FA, QR, recovery codes | Better Auth with reuse protection and hashed codes | Real | Reuse tests | In progress | `auth.test.ts` (code reuse, simultaneous use, hashed recovery codes); not tested with a phone |
+| 2.8b | Authenticator 2FA, QR, recovery codes | Better Auth with reuse protection and hashed codes | Real | Reuse tests | Working | `auth.test.ts` (code reuse, simultaneous use, hashed recovery codes). Owner, live on Railway, 23 December: turned on and used with a phone |
 | 2.8c | Enable or disable 2FA after identity check | Password, and a valid code to disable | Real | Re-authentication tests | Working | `auth.test.ts`: "needs both the password and a valid code to turn off" |
 | 2.8d | Hashing, brute force, rate limits, sessions | Argon2id, Redis limits, session list and revoke | Real | Limit and revocation tests | Working | `auth.test.ts`, `limits.test.ts`; `limits.int.test.ts` on real Redis, green in CI |
 | 2.8e | Data isolation; auth hosted on Railway | User-scoped data layer, own PostgreSQL | Real | Cross-user suite | Working | Cross-user tests in `auth.test.ts`, `content.test.ts`, `ai.test.ts`, `linkedin.test.ts`; runs on Railway |
@@ -64,7 +64,7 @@ Numbers follow the sections of the project brief.
 | 3.2b | Responsive, consistent, clear navigation | Shared components | Browser checks at 3 sizes | Working | Signed-in pages checked at desktop, tablet and phone width, last on 23 December. No page is wider than the screen |
 | 3.2c | Loading, success, error, empty states | Shared state components | Browser checks | Working | Filled, empty and error states checked in the browser on 23 December, also with the API switched off |
 | 3.3a | Credentials, storage, modules, migrations | Validated config, bucket, packages, Drizzle | Startup and migration tests | Working | `config.test.ts`, `db.test.ts`, `db.int.test.ts` on PostgreSQL 18 in CI; migrations and bucket checked on Railway |
-| 3.3b | Jobs, retries, logging, monitoring | Redacted logs, health, heartbeat, email alerts | Redaction, alert and health tests | In progress | Redaction, health and heartbeat tests; alert tests in `packages/core/src/publishing.test.ts`. Real alert emails not tested |
+| 3.3b | Jobs, retries, logging, monitoring | Redacted logs, health, heartbeat, email alerts | Redaction, alert and health tests | Working | Redaction, health and heartbeat tests; alert tests in `packages/core/src/publishing.test.ts`. Owner, live on Railway, 23 December: a failed simulated post sent the alert email. The "worker stopped" and "worker is running again" emails also arrived |
 | 3.3c | Tests, cost-efficient models | Test suite; model and cost per request | CI, `docs/AI_MODELS.md` | In progress | `docs/AI_MODELS.md`; model, tokens and cost saved per request. Quality not compared yet |
 | 3.3d | Private networking, separate environments | Two Railway environments | Configuration checklist | In progress | `docs/DEPLOYMENT.md`; development checked on Railway, production not set up yet |
 
@@ -72,7 +72,7 @@ Numbers follow the sections of the project brief.
 
 | # | Requirement | Output | Status |
 |---|---|---|---|
-| 4.1a | Deployment, URL, demo login, repository | Live app; credentials shared privately by the owner | In progress. Development is live. Demo account ready to create; production is empty |
+| 4.1a | Deployment, URL, demo login, repository | Live app; credentials shared privately by the owner | In progress. Development is live. Demo account works; production is empty |
 | 4.1b | README, architecture, choices, database, workflows, integrations | `README.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md` | Working |
 | 4.1c | Variables, install, deployment, test results, tools, costs | `.env.example`, `docs/DEPLOYMENT.md`, `docs/TESTING.md`, `docs/COSTS.md` | Working |
 | 4.1d | Limitations and future work | `docs/LIMITATIONS.md` | Working |

@@ -56,7 +56,8 @@ Use your own test account for steps 1 to 4, then the demo account.
 - **Challenge: a shared demo account.** Real publishing is blocked in three places, and visitors cannot see each other's sessions.
 - **Challenge: a sign-in library with gaps.** We added single-use codes and hashed recovery codes.
 - **Incomplete, limits and next steps:** `docs/LIMITATIONS.md`.
-- **Costs:** about $11 a month for one environment. `docs/COSTS.md`.
+- **Two environments:** development and production have separate databases, files and keys. A push to `main` updates development only.
+- **Costs:** about $11 a month for one environment, about $9 more for the second. `docs/COSTS.md`.
 
 ---
 

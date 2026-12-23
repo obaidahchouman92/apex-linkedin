@@ -6,6 +6,19 @@ Set everything in the Railway dashboard. We do not use `railway.json`, because R
 
 One project with two environments, `development` and `production`. Each has its own PostgreSQL, Redis and credentials. Neither database may have a public domain or TCP proxy.
 
+### Production
+
+Production was made as a copy of development. After a copy:
+
+1. Replace every secret on `api`: `AUTH_SECRET`, `RECOVERY_CODE_KEY`, `LINKEDIN_TOKEN_KEY`, `OPENROUTER_API_KEY`, `RESEND_API_KEY` and `DEMO_PASSWORD`.
+2. Set `APP_ENV` to `production` on `api` and `worker`.
+3. Choose **Regenerate** under **Settings → Connection** in Postgres and Redis, then redeploy `api` and `worker`. Until then they log password errors.
+4. Under **Settings → Source**, choose **Disable** next to "Auto deploys when pushed to GitHub" on `web`, `api` and `worker`.
+
+Development updates after every push to `main`. Production changes only when the owner deploys it.
+
+Production has no LinkedIn app settings and `LINKEDIN_PUBLISHING_ENABLED` is `false`, so it can only simulate posts. Real publishing is available in development, for the accounts in the allowlist.
+
 ## Services
 
 Create three services from the same GitHub repository. Leave **Root Directory** empty for all of them.

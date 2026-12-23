@@ -55,7 +55,7 @@ Numbers follow the sections of the project brief.
 
 | # | Requirement | Approach | Planned proof | Status | Evidence |
 |---|---|---|---|---|---|
-| 3.1a | Everything on Railway | Public web; private API, worker, PostgreSQL and Redis | Deployment check | In progress | Development is deployed. Only web has a public address, checked on 22 December. Production is still empty |
+| 3.1a | Everything on Railway | Public web; private API, worker, PostgreSQL and Redis | Deployment check | Working | Development and production are deployed. Only web has a public address in both, checked on 22 and 23 December |
 | 3.1b | OpenRouter | One server-side client | Code search | Working | `packages/ai/src/openrouter.ts` is the only AI client. Live requests by the owner on 22 and 23 December |
 | 3.1c | Evaluate Postiz | `docs/decisions/001-publishing.md` | Document | Working | `docs/decisions/001-publishing.md` |
 | 3.1d | Own jobs and scheduling | BullMQ and our worker | Reconciliation test | Working | `packages/core/src/publishing.test.ts`; `publishing.int.test.ts`, green in CI |
@@ -66,13 +66,13 @@ Numbers follow the sections of the project brief.
 | 3.3a | Credentials, storage, modules, migrations | Validated config, bucket, packages, Drizzle | Startup and migration tests | Working | `config.test.ts`, `db.test.ts`, `db.int.test.ts` on PostgreSQL 18 in CI; migrations and bucket checked on Railway |
 | 3.3b | Jobs, retries, logging, monitoring | Redacted logs, health, heartbeat, email alerts | Redaction, alert and health tests | Working | Redaction, health and heartbeat tests; alert tests in `packages/core/src/publishing.test.ts`. Owner, live on Railway, 23 December: a failed simulated post sent the alert email. The "worker stopped" and "worker is running again" emails also arrived |
 | 3.3c | Tests, cost-efficient models | Test suite; model and cost per request | CI, `docs/AI_MODELS.md` | In progress | `docs/AI_MODELS.md`; model, tokens and cost saved per request. Quality not compared yet |
-| 3.3d | Private networking, separate environments | Two Railway environments | Configuration checklist | In progress | `docs/DEPLOYMENT.md`; development checked on Railway, production not set up yet |
+| 3.3d | Private networking, separate environments | Two Railway environments | Configuration checklist | Working | `docs/DEPLOYMENT.md`. Two environments with separate databases, buckets, keys and passwords, checked on Railway on 23 December |
 
 ## Delivery
 
 | # | Requirement | Output | Status |
 |---|---|---|---|
-| 4.1a | Deployment, URL, demo login, repository | Live app; credentials shared privately by the owner | In progress. Development is live. Demo account works; production is empty |
+| 4.1a | Deployment, URL, demo login, repository | Live app; credentials shared privately by the owner | In progress. Development and production are live, each with a demo account. The owner still has to invite the reviewers and send the demo password |
 | 4.1b | README, architecture, choices, database, workflows, integrations | `README.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md` | Working |
 | 4.1c | Variables, install, deployment, test results, tools, costs | `.env.example`, `docs/DEPLOYMENT.md`, `docs/TESTING.md`, `docs/COSTS.md` | Working |
 | 4.1d | Limitations and future work | `docs/LIMITATIONS.md` | Working |

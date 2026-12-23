@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   customType,
+  date,
   foreignKey,
   index,
   integer,
@@ -15,7 +16,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { DesignSpec, KnowledgeType, MediaKind, PostProvider, PostStatus, PublicationState, PublishErrorCode, SourceType } from "@apex/shared";
+import type { DesignSpec, EngagementKind, EngagementStatus, KnowledgeType, MediaKind, PostProvider, PostStatus, PublicationState, PublishErrorCode, SourceType } from "@apex/shared";
 
 export type ApprovalItem = "post" | "engagement";
 export type AlertKind = "publication_failed" | "publication_unknown" | "worker_stopped" | "worker_recovered";
@@ -395,6 +396,109 @@ export const publicationAttempt = pgTable(
       "cascade",
     ),
     unique("publication_attempt_number_key").on(t.publicationId, t.number),
+  ],
+);
+
+// --- Engagement ---
+
+/** A comment, post, connection or message that the user can answer. Never changed after it arrives. */
+export const engagementItem = pgTable(
+  "engagement_item",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    kind: text("kind").$type<EngagementKind>().notNull(),
+    source: text("source").$type<"mock" | "pasted">().notNull(),
+    /** The ID at the source, so loading twice never creates a second copy. */
+    externalId: text("external_id").notNull(),
+    postId: uuid("post_id"),
+    authorName: text("author_name").notNull(),
+    authorHeadline: text("author_headline").notNull().default(""),
+    content: text("content").notNull(),
+    receivedAt: time("received_at").notNull(),
+  },
+  (t) => [
+    unique("engagement_item_owner_key").on(t.userId, t.id),
+    unique("engagement_item_external_key").on(t.userId, t.externalId),
+    foreignKey({ columns: [t.userId, t.postId], foreignColumns: [post.userId, post.id] }).onDelete("cascade"),
+    index("engagement_item_user_idx").on(t.userId, t.kind, t.receivedAt),
+    check("engagement_item_kind_check", sql`${t.kind} in ('comment', 'external_post', 'connection', 'message')`),
+  ],
+);
+
+/** The user's answer to one item. Approvals of type "engagement" point here. */
+export const engagementDraft = pgTable(
+  "engagement_draft",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    itemId: uuid("item_id").notNull().unique(),
+    body: text("body").notNull(),
+    origin: text("origin").$type<"manual" | "ai">().notNull(),
+    status: text("status").$type<EngagementStatus>().notNull().default("pending_approval"),
+    revision: integer("revision").notNull().default(1),
+    externalId: text("external_id"),
+    sentAt: time("sent_at"),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.userId, t.itemId], foreignColumns: [engagementItem.userId, engagementItem.id] }).onDelete("cascade"),
+    check("engagement_draft_status_check", sql`${t.status} in ('pending_approval', 'sent')`),
+    check("engagement_draft_sent_check", sql`(${t.status} = 'sent') = (${t.sentAt} is not null)`),
+  ],
+);
+
+// --- Analytics ---
+
+/** The totals of one post at the end of one day (UTC). */
+export const postMetricSnapshot = pgTable(
+  "post_metric_snapshot",
+  {
+    userId: userId(),
+    postId: uuid("post_id").notNull(),
+    day: date("day").notNull(),
+    source: text("source").$type<"mock">().notNull(),
+    impressions: integer("impressions").notNull(),
+    reactions: integer("reactions").notNull(),
+    comments: integer("comments").notNull(),
+    shares: integer("shares").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.postId, t.day] }),
+    foreignKey({ columns: [t.userId, t.postId], foreignColumns: [post.userId, post.id] }).onDelete("cascade"),
+    index("post_metric_snapshot_user_idx").on(t.userId, t.day),
+  ],
+);
+
+// --- Assistant ---
+
+export const conversation = pgTable(
+  "conversation",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    title: text("title").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [unique("conversation_owner_key").on(t.userId, t.id), index("conversation_user_idx").on(t.userId, t.updatedAt)],
+);
+
+export const message = pgTable(
+  "message",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    conversationId: uuid("conversation_id").notNull(),
+    role: text("role").$type<"user" | "assistant">().notNull(),
+    content: text("content").notNull(),
+    /** What the assistant looked at, in words for the user. */
+    sources: textList("sources"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.userId, t.conversationId], foreignColumns: [conversation.userId, conversation.id] }).onDelete("cascade"),
+    index("message_conversation_idx").on(t.userId, t.conversationId, t.createdAt),
   ],
 );
 

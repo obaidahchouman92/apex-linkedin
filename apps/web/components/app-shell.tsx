@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { api } from "../lib/api.ts";
 import type { Me } from "../lib/session.ts";
+import { AssistantPanel } from "./assistant-panel.tsx";
 import { Logo } from "./logo.tsx";
 import { Button } from "./ui.tsx";
 
@@ -13,6 +14,9 @@ const NAV = [
   { href: "/create", label: "Create with AI" },
   { href: "/posts", label: "Posts" },
   { href: "/calendar", label: "Calendar" },
+  { href: "/engagement", label: "Engagement" },
+  { href: "/analytics", label: "Analytics" },
+  { href: "/assistant", label: "Assistant" },
   { href: "/brand", label: "Brand profile" },
   { href: "/knowledge", label: "Knowledge base" },
   { href: "/linkedin", label: "LinkedIn" },
@@ -76,9 +80,10 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
           </div>
         </div>
       </div>
-      <main id="content" className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-5 py-8 sm:px-8">
+      <main id="content" className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-5 pt-8 pb-24 sm:px-8">
         {children}
       </main>
+      {pathname !== "/assistant" && <AssistantPanel />}
     </div>
   );
 }

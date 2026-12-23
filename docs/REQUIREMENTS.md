@@ -31,20 +31,20 @@ Numbers follow the sections of the project brief.
 | 2.4a | Connect LinkedIn | OAuth with OpenID Connect | Real | State tests, live connection | Working | `apps/api/src/linkedin.test.ts` (state used once, bound to user and session), `packages/integrations/src/linkedin-connection.test.ts` (encryption). Owner, live on Railway, 23 December: account connected |
 | 2.4b | Publish now or later: text and media | Official provider, off by default; mock provider for the demo | Mixed | Contract tests, live posts | Working | Mock: `packages/core/src/publishing.test.ts`. Real: `official-linkedin.test.ts`, `real-publishing.test.ts`; one live text post on 22 December with a separate command. Owner, live from the app on Railway, 23 December: one text, one image and one carousel post |
 | 2.4c | Status, errors, retries, no duplicates | Attempt records, atomic claim, confirmed retry for unknown outcomes | Real | Crash, 429, timeout, duplicate, retry tests | Working | `packages/core/src/publishing.test.ts`: crash, 429, timeout, duplicates, confirmed retry. Real PostgreSQL and Redis: `publishing.int.test.ts`, green in CI |
-| 2.5a | Replies to comments on own posts | Real AI draft; mock comments and sending | Mixed | Approval and send tests | Not started | |
-| 2.5b | Comments on other posts | Same, or paste a post's text | Mixed | Approval and send tests | Not started | |
-| 2.5c | Messages to new connections | Real AI draft; mock connections and sending | Mixed | Approval and send tests | Not started | |
-| 2.5d | Responses to incoming messages | Real AI draft; mock inbox and sending | Mixed | Approval and send tests | Not started | |
-| 2.5e | Human approval before sending | Same approval service as posts | Real | Unapproved-send test | Not started | |
-| 2.5f | LinkedIn API research | `docs/LINKEDIN_API.md` | Real | Document review | In progress | `docs/LINKEDIN_API.md`; one live post confirmed the open questions |
-| 2.6a | Published count, impressions, engagement, reactions, comments, shares | Real count; mock metrics | Mixed | Calculation tests | Not started | |
-| 2.6b | Best posts, performance over time | SQL aggregates and charts | Mock | Aggregation tests | Not started | |
-| 2.6c | AI recommendations | Real AI on mock metrics, stated clearly | Mixed | Schema test | Not started | |
-| 2.6d | Authorized data only | Provider interface is the only source | Real | Code review | Not started | |
-| 2.7a | Assistant across the app | Side panel and full page | Real | End-to-end test | Not started | |
-| 2.7b | All listed subjects | Read-only tools and a help guide | Real | The brief's four example questions | Not started | |
-| 2.7c | OpenRouter, permission checks, history, follow-ups | Server injects the user ID; conversations stored | Real | Cross-user tool test | Not started | |
-| 2.7d | Grounded, isolated, no secrets | Safe fields and source labels only | Real | Injection and missing-data tests | Not started | |
+| 2.5a | Replies to comments on own posts | Real AI draft; mock comments and sending | Mixed | Approval and send tests | Mocked | `packages/core/src/engagement.test.ts`, `apps/api/src/engagement.test.ts`; draft, approval and mock sending checked in the browser with sample answers. Live AI check open |
+| 2.5b | Comments on other posts | Same, or paste a post's text | Mixed | Approval and send tests | Mocked | `packages/core/src/engagement.test.ts`, `apps/api/src/engagement.test.ts`: sample and pasted posts. Live AI check open |
+| 2.5c | Messages to new connections | Real AI draft; mock connections and sending | Mixed | Approval and send tests | Mocked | `packages/core/src/engagement.test.ts`, `apps/api/src/engagement.test.ts`. Live AI check open |
+| 2.5d | Responses to incoming messages | Real AI draft; mock inbox and sending | Mixed | Approval and send tests | Mocked | `packages/core/src/engagement.test.ts`, `apps/api/src/engagement.test.ts`: "treats an incoming message as data". Live AI check open |
+| 2.5e | Human approval before sending | Same approval service as posts | Real | Unapproved-send test | Working | `packages/core/src/engagement.test.ts`: "never sends without an approval", "cancels the approval when the text changes" |
+| 2.5f | LinkedIn API research | `docs/LINKEDIN_API.md` | Real | Document review | Working | `docs/LINKEDIN_API.md` with links to the official pages; live posts confirmed the open questions about publishing |
+| 2.6a | Published count, impressions, engagement, reactions, comments, shares | Real count; mock metrics | Mixed | Calculation tests | Mocked | `packages/core/src/analytics.test.ts`; number of posts is real, the rest is labelled Mock |
+| 2.6b | Best posts, performance over time | SQL aggregates and charts | Mock | Aggregation tests | Mocked | `packages/core/src/analytics.test.ts`: daily gains, order and period; charts checked in the browser |
+| 2.6c | AI recommendations | Real AI on mock metrics, stated clearly | Mixed | Schema test | In progress | `apps/api/src/engagement.test.ts`: refused without numbers. Live AI check open |
+| 2.6d | Authorized data only | Provider interface is the only source | Real | Code review | Working | `MetricsProvider` and `EngagementProvider` in `packages/integrations/src/mock-engagement.ts` are the only sources |
+| 2.7a | Assistant across the app | Side panel and full page | Real | End-to-end test | Working | Side panel and full page checked in the browser, also at phone width |
+| 2.7b | All listed subjects | Read-only tools and a help guide | Real | The brief's four example questions | In progress | Ten read-only tools, `packages/ai/src/tools.ts`, and `help.ts`. The four example questions still need a live AI check |
+| 2.7c | OpenRouter, permission checks, history, follow-ups | Server injects the user ID; conversations stored | Real | Cross-user tool test | Working | `packages/ai/src/assistant.test.ts`: "show nothing of another user"; `apps/api/src/engagement.test.ts`: conversations are saved, continued and private |
+| 2.7d | Grounded, isolated, no secrets | Safe fields and source labels only | Real | Injection and missing-data tests | In progress | `packages/ai/src/assistant.test.ts`: read-only tools, no tokens, hostile text, missing data. Live AI check open |
 | 2.8a | Register, login, verify, reset | Better Auth and email API | Real | Integration tests | Working | `apps/api/src/auth.test.ts`. Owner, live on Railway, 22 December: registration with a real email, confirmation and sign-in |
 | 2.8b | Authenticator 2FA, QR, recovery codes | Better Auth with reuse protection and hashed codes | Real | Reuse tests | In progress | `auth.test.ts` (code reuse, simultaneous use, hashed recovery codes); not tested with a phone |
 | 2.8c | Enable or disable 2FA after identity check | Password, and a valid code to disable | Real | Re-authentication tests | Working | `auth.test.ts`: "needs both the password and a valid code to turn off" |

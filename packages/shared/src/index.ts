@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { MediaView } from "./ai.ts";
 
 export * from "./ai.ts";
+export * from "./engagement.ts";
 export * from "./theme.ts";
 
 // Used by the web app and the API, so both always agree on names and limits.

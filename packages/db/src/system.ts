@@ -1,7 +1,7 @@
 import type { PostProvider } from "@apex/shared";
-import { and, asc, count, desc, eq, gt, inArray, isNull, lt, lte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, inArray, isNull, lt, lte, sql } from "drizzle-orm";
 import type { Db } from "./client.ts";
-import { type AlertKind, alertLog, post, publication, user } from "./schema.ts";
+import { type AlertKind, alertLog, post, postMetricSnapshot, publication, user } from "./schema.ts";
 
 type PostOwner = { userId: string; isDemo: boolean; email: string; emailVerified: boolean; provider: PostProvider };
 
@@ -43,6 +43,20 @@ export const system = {
       .innerJoin(user, eq(user.id, post.userId))
       .where(eq(post.id, postId));
     return row ?? null;
+  },
+
+  /** Published posts from the last 90 days that have no numbers for this day yet. */
+  postIdsWithoutMetrics: async (db: Db, day: string, since: Date, limit = 100): Promise<string[]> => {
+    const known = sql`exists (
+      select 1 from ${postMetricSnapshot} where ${postMetricSnapshot.postId} = ${post.id} and ${postMetricSnapshot.day} = ${day}
+    )`;
+    const rows = await db
+      .selectDistinct({ id: publication.postId })
+      .from(publication)
+      .innerJoin(post, eq(post.id, publication.postId))
+      .where(and(eq(publication.state, "published"), gte(publication.publishedAt, since), sql`not ${known}`))
+      .limit(limit);
+    return rows.map((row) => row.id);
   },
 
   alerts: {

@@ -2,7 +2,7 @@ import { type Auth, CLIENT_IP_HEADER } from "@apex/auth";
 import type { Ai } from "@apex/ai";
 import type { Logger } from "@apex/config";
 import { type Db, type UserScope, userScope } from "@apex/db";
-import type { FileStorage, PageFetcher } from "@apex/integrations";
+import { type EngagementProvider, type FileStorage, mockEngagement, type PageFetcher } from "@apex/integrations";
 import { MAX_UPLOAD_BYTES } from "@apex/shared";
 import multipart from "@fastify/multipart";
 import rateLimit from "@fastify/rate-limit";
@@ -12,7 +12,10 @@ import { HttpError, publicError } from "./errors.ts";
 import { accountRoutes } from "./routes/account.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { aiRoutes } from "./routes/ai.ts";
+import { analyticsRoutes } from "./routes/analytics.ts";
+import { assistantRoutes } from "./routes/assistant.ts";
 import { brandRoutes } from "./routes/brand.ts";
+import { engagementRoutes } from "./routes/engagement.ts";
 import { type LinkedInDeps, linkedInRoutes } from "./routes/linkedin.ts";
 import { mediaRoutes } from "./routes/media.ts";
 import { postRoutes } from "./routes/posts.ts";
@@ -30,6 +33,8 @@ export type AppDeps = {
   fetchPage: PageFetcher;
   /** Empty means that LinkedIn is not set up and real publishing is off. */
   linkedIn?: LinkedInDeps;
+  /** Only a mock exists, because LinkedIn does not open comments and messages to us. */
+  engagement?: EngagementProvider;
   /** Without Redis, request counts stay in memory. Laptop and tests only. */
   redis?: Redis;
 };
@@ -55,7 +60,8 @@ function withTimeout(check: Promise<void>): Promise<void> {
   return Promise.race([check, timeout]).finally(() => clearTimeout(timer));
 }
 
-export async function buildApp({ logger, checks, db, auth, appUrl, ai, storage, fetchPage, linkedIn = {}, redis }: AppDeps) {
+export async function buildApp(deps: AppDeps) {
+  const { logger, checks, db, auth, appUrl, ai, storage, fetchPage, linkedIn = {}, engagement = mockEngagement(), redis } = deps;
   const app = Fastify({
     loggerInstance: logger as FastifyBaseLogger,
     bodyLimit: 1_048_576,
@@ -133,6 +139,9 @@ export async function buildApp({ logger, checks, db, auth, appUrl, ai, storage, 
     aiRoutes(api, ai);
     sourceRoutes(api, { ai, fetchPage });
     mediaRoutes(api, { ai, storage });
+    engagementRoutes(api, { ai, engagement });
+    analyticsRoutes(api, ai);
+    assistantRoutes(api, { ai, linkedIn });
   });
 
   return app;

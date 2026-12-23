@@ -18,3 +18,8 @@ Updated at each milestone.
 - **The restricted topic check finds exact words,** not other ways of saying the same thing. The approval by a person is the real protection.
 - **Uploaded photos keep their hidden details,** such as the place where they were taken. Remove them before uploading.
 - **A stored file can stay behind** if the storage fails while we delete it. It is private and no longer shown.
+- **Comments, messages and connections are samples, and answers are not sent.** LinkedIn does not open them to this app. The user can paste a real post, and copy an answer to LinkedIn.
+- **Impressions, reactions, comments and shares are invented numbers,** marked "Mock" everywhere. Only the number of published posts is real.
+- **Analytics count days in UTC,** not in the user's time zone.
+- **The assistant can only read.** It answers after it has finished, not word by word, and it can still make mistakes. It lists what it looked at under each answer.
+- **The assistant searches posts by words,** so it can miss a post about the same topic in other words.

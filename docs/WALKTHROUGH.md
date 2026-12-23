@@ -154,3 +154,33 @@ stateDiagram-v2
 - **Posts are visible to connections only,** which limits the damage of a mistake in a test phase.
 
 **How we know the tests work:** we broke 15 rules one at a time in a copy of the code. A test failed each time.
+
+## Milestone 6: engagement, analytics and assistant
+
+**What was built:** AI answers to comments, posts, new connections and messages; analytics with charts and recommendations; an assistant beside every page.
+
+**What is real and what is a mock**
+
+| Part | Real | Mock |
+|---|---|---|
+| Engagement | AI drafts, approval, pasted posts | Incoming activity and sending |
+| Analytics | Number of published posts, all calculations | Impressions, reactions, comments, shares |
+| Assistant | Answers from the user's own data | Nothing, but it says when the data is a mock |
+
+LinkedIn does not open comments, messages or statistics to an app like ours. The reasons and links are in `docs/LINKEDIN_API.md`. Both mocks sit behind an interface in `packages/integrations/src/mock-engagement.ts`, so a real source could replace them.
+
+**How the assistant answers**
+1. The model gets the question and a list of ten tools. See `packages/ai/src/tools.ts`.
+2. It asks for the tools it needs. Our server checks the request and runs it for the signed-in user.
+3. The model answers from the results. The page shows what it looked at.
+
+**Why it is built this way**
+- **The assistant cannot do harm, even if someone tricks it.** No tool writes, sends or publishes. No tool takes a user ID, and none returns a token or a key.
+- **Answers use the same approval as posts.** Sending checks the approval itself, so no other code can skip it.
+- **Changing a text and changing it back still needs a new approval.**
+- **Statistics are stored as running totals per day.** The database calculates what each day added, so a missed day never counts twice.
+- **A problem with statistics never stops publishing.** The worker logs it and tries again.
+
+**For the demo:** choose "Load sample activity" on the Engagement page. One sample message tries to trick the AI into sending a password. Show that the draft ignores it.
+
+**How we know the tests work:** we broke ten rules one at a time. Nine were caught at once. The tenth, an approval that came back when the text was changed back, needed one more test, which we added.

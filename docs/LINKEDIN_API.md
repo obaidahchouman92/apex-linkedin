@@ -12,7 +12,8 @@ Checked against official LinkedIn documentation on 22 December 2026. One live te
 | Comment as a member | Documentation conflicts, see below | Mock |
 | Read a member's posts and comments | Restricted | Mock |
 | Member post analytics | `r_member_postAnalytics`, through the reviewed Community Management product | Mock |
-| Messages, inbox, new connections | We assume no general access; not yet checked against a specific page | Mock |
+| Send messages | Approved partners only | Mock |
+| Read the inbox or new connections | No open permission, and no inbox reading in the Messages API | Mock |
 
 ## Publishing
 
@@ -59,6 +60,7 @@ An error during the file upload is safe to repeat, because no post exists yet.
 
 ## Restricted access
 
+- **Messages:** LinkedIn limits the [Messages API](https://learn.microsoft.com/en-us/linkedin/shared/integrations/communications/messages) to approved partners. The page describes sending only, not reading an inbox. The [open permissions](https://learn.microsoft.com/en-us/linkedin/shared/authentication/getting-access) are `profile`, `email` and `w_member_social`, so none covers messages or connections. Checked on 23 December 2026.
 - **Reading member content:** LinkedIn describes `r_member_social` as closed and is [not accepting requests](https://learn.microsoft.com/en-us/linkedin/marketing/lms-faq?view=li-lms-2025-11).
 - **Analytics:** [member post statistics](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/members/post-statistics?view=li-lms-2026-09) need Community Management access. LinkedIn limits that to registered legal organizations with a commercial use case, and [reviews each application](https://learn.microsoft.com/en-us/linkedin/marketing/increasing-access?view=li-lms-2026-06).
 

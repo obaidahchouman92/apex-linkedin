@@ -1,7 +1,7 @@
 import type { Logger } from "@apex/config";
 import { RuleError, toLocalTime } from "@apex/core";
-import { aiBudget, type Db, type UserScope } from "@apex/db";
-import type { AiUsageView, DesignSpec, TopicSuggestion } from "@apex/shared";
+import { aiBudget, type Db, type EngagementEntry, type UserScope } from "@apex/db";
+import type { AiUsageView, AnalyticsView, DesignSpec, Recommendation, TopicSuggestion } from "@apex/shared";
 import type { z } from "zod";
 import { AUDIO_RESERVE_USD_PER_BYTE, IMAGE_RESERVE_USD, MAX_PRICE, type Models } from "./models.ts";
 import {
@@ -11,12 +11,15 @@ import {
   infographicOutput,
   providerSchema,
   readOutput,
+  recommendationsOutput,
+  replyOutput,
   rewriteOutput,
   suggestionsOutput,
   topicsOutput,
 } from "./output.ts";
-import { asData, type ChatTask, collectMaterial, imagePrompt, PROMPT_VERSION, systemPrompt } from "./prompts.ts";
-import { AiCallError, type AiProvider, type Usage } from "./provider.ts";
+import { ASSISTANT_PROMPT, asData, type ChatTask, collectMaterial, imagePrompt, PROMPT_VERSION, systemPrompt } from "./prompts.ts";
+import { AiCallError, type AiProvider, type ConversationMessage, type Usage } from "./provider.ts";
+import { type AppFacts, runTool, TOOLS } from "./tools.ts";
 
 export type AiDeps = {
   db: Db;
@@ -38,7 +41,17 @@ const CHAT: Record<ChatTask, { model: "writing" | "light"; maxTokens: number }> 
   topics: { model: "light", maxTokens: 3_000 },
   infographic: { model: "light", maxTokens: 3_000 },
   carousel: { model: "light", maxTokens: 3_000 },
+  reply_comment: { model: "writing", maxTokens: 1_500 },
+  reply_external_post: { model: "writing", maxTokens: 1_500 },
+  reply_connection: { model: "writing", maxTokens: 1_500 },
+  reply_message: { model: "writing", maxTokens: 1_500 },
+  recommendations: { model: "light", maxTokens: 3_000 },
 };
+/** How often the assistant may look something up before it has to answer. */
+const TOOL_ROUNDS = 4;
+const CALLS_PER_ROUND = 5;
+const ASSISTANT_TOKENS = 2_000;
+const TOOL_LIST = Object.entries(TOOLS).map(([name, { description, input }]) => ({ name, description, parameters: providerSchema(input) }));
 const micros = (usd: number) => Math.ceil(usd * 1_000_000);
 const UNAVAILABLE = "The AI service did not give a usable answer. Try again in a moment.";
 
@@ -103,11 +116,13 @@ export function createAi({ db, provider, models, caps, logger, now = () => new D
     throw new RuleError("unavailable", UNAVAILABLE);
   }
 
+  async function usageOf(scope: UserScope): Promise<AiUsageView> {
+    const { userMicros } = await aiBudget.spentSince(db, scope.userId, dayStart());
+    return { usedUsd: userMicros / 1_000_000, capUsd: caps.userUsd, live: provider.live };
+  }
+
   return {
-    usage: async (scope: UserScope): Promise<AiUsageView> => {
-      const { userMicros } = await aiBudget.spentSince(db, scope.userId, dayStart());
-      return { usedUsd: userMicros / 1_000_000, capUsd: caps.userUsd, live: provider.live };
-    },
+    usage: usageOf,
 
     async draft(scope: UserScope, input: { idea: string; sourceIds: string[]; variations: number }) {
       if (!input.idea && input.sourceIds.length === 0) throw new RuleError("invalid", "Add an idea or choose a source.");
@@ -130,6 +145,58 @@ export function createAi({ db, provider, models, caps, logger, now = () => new D
     async topics(scope: UserScope): Promise<TopicSuggestion[]> {
       const { data } = await collectMaterial(scope, "", { recentPosts: true });
       return (await chat(scope, "topics", topicsOutput, data)).topics;
+    },
+
+    /** Drafts an answer to a comment, post, connection or message. It is saved as pending approval. */
+    async reply(scope: UserScope, { item, postBody }: EngagementEntry, instruction: string): Promise<string> {
+      const { data } = await collectMaterial(scope, item.content);
+      const incoming = { from: item.authorName, headline: item.authorHeadline, text: item.content };
+      const input = { request: { instruction }, incoming, ...(postBody && { post: postBody }), ...data };
+      return (await chat(scope, `reply_${item.kind}`, replyOutput, input)).text;
+    },
+
+    async recommendations(scope: UserScope, { days, published, totals, best, formats }: AnalyticsView): Promise<Recommendation[]> {
+      const { brand } = (await collectMaterial(scope, "")).data;
+      const metrics = { note: "Sample numbers", days, published, totals, formats, best: best.map((post) => ({ ...post, body: post.body.slice(0, 400) })) };
+      return (await chat(scope, "recommendations", recommendationsOutput, { metrics, brand })).recommendations;
+    },
+
+    /** Answers a question. The model may look things up first, but only through the tools and only for this user. */
+    async ask(
+      scope: UserScope,
+      input: { question: string; history: { role: "user" | "assistant"; content: string }[] },
+      app: Omit<AppFacts, "usage">,
+    ): Promise<{ answer: string; sources: string[] }> {
+      const time = now();
+      const timeZone = await scope.account.timeZone();
+      const context = { scope, now: time, facts: { ...app, usage: await usageOf(scope) } };
+      const today = `${ASSISTANT_PROMPT}\n\nThe user's local date and time is ${toLocalTime(time, timeZone)} (${timeZone}).`;
+      const messages: ConversationMessage[] = [{ role: "system", content: today }, ...input.history, { role: "user", content: input.question }];
+      const sources = new Set<string>();
+      const signal = AbortSignal.timeout(TIMEOUT_MS);
+      const { light: model } = models;
+      const { light: maxPrice } = MAX_PRICE;
+
+      for (let round = 0; round <= TOOL_ROUNDS; round += 1) {
+        const mayUseTools = round < TOOL_ROUNDS;
+        const length = JSON.stringify(messages).length + JSON.stringify(TOOL_LIST).length;
+        const estimate = ((length / 2 + 1_000) * maxPrice.prompt + ASSISTANT_TOKENS * maxPrice.completion) / 1_000_000;
+        const request = { model, messages, tools: TOOL_LIST, mayUseTools, maxTokens: ASSISTANT_TOKENS, maxPrice, signal };
+        const { text, toolCalls } = await run(scope, "assistant", model, estimate, () => provider.converse(request));
+        if (toolCalls.length === 0 || !mayUseTools) {
+          if (!text.trim()) break;
+          return { answer: text.trim(), sources: [...sources] };
+        }
+        const calls = toolCalls.slice(0, CALLS_PER_ROUND);
+        messages.push({ role: "assistant", content: text, toolCalls: calls });
+        for (const call of calls) {
+          const { result, label } = await runTool(call.name, call.arguments, context);
+          if (label) sources.add(label);
+          messages.push({ role: "tool", toolCallId: call.id, content: asData(result) });
+        }
+      }
+      logger.warn({ task: "assistant", model }, "assistant gave no answer");
+      throw new RuleError("unavailable", UNAVAILABLE);
     },
 
     async design(scope: UserScope, kind: DesignSpec["kind"], post: string): Promise<DesignSpec> {

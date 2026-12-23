@@ -19,6 +19,16 @@ const ANSWERS: Record<string, object> = {
       { title: "Sample topic: what not to automate", angle: "Show where people do better.", why: "Sample answer" },
     ],
   },
+  reply_comment: { text: `${NOTE} Thank you for your comment. Which part would help your team most?` },
+  reply_external_post: { text: `${NOTE} This is a good point. What changed first in your team?` },
+  reply_connection: { text: `${NOTE} Thank you for connecting. What are you working on at the moment?` },
+  reply_message: { text: `${NOTE} Thank you for your message. I will check my calendar and confirm.` },
+  recommendations: {
+    recommendations: [
+      { title: "Sample: repeat your best format", reason: "Sample answer", action: "Write one more post in the format that did best." },
+      { title: "Sample: ask one question", reason: "Sample answer", action: "End your next post with a question that is easy to answer." },
+    ],
+  },
   infographic: {
     title: "Sample: choose your first automation",
     subtitle: "Three questions to ask your team",
@@ -46,6 +56,12 @@ export function sampleAi(drawImage: () => Promise<Uint8Array>): AiProvider {
   return {
     live: false,
     chat: async ({ schemaName }) => ({ text: JSON.stringify(ANSWERS[schemaName] ?? {}), usage }),
+    // Looks up the schedule once, so the steps can be tried without a model.
+    converse: async ({ messages }) => {
+      const lookedUp = messages.at(-1)?.role === "tool";
+      if (!lookedUp) return { text: "", toolCalls: [{ id: "sample", name: "get_schedule", arguments: "{}" }], usage };
+      return { text: `${NOTE} The assistant looked at your schedule. With a real model, the answer to your question appears here.`, toolCalls: [], usage };
+    },
     image: async () => ({ bytes: await drawImage(), usage }),
     transcribe: async () => ({ text: `${NOTE} This is where the text of your recording appears.`, usage }),
   };

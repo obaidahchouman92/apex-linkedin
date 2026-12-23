@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AiCallError, type AiProvider, type Usage } from "./provider.ts";
+import { AiCallError, type AiProvider, type ConversationMessage, type Usage } from "./provider.ts";
 
 const BASE = "https://openrouter.ai/api/v1";
 /** Only providers that do not store or train on our data. */
@@ -18,6 +18,11 @@ const chatAnswer = z.object({
   choices: z.array(z.object({ finish_reason: z.string().nullish(), message: z.object({ content: z.string().nullish() }) })).min(1),
   usage,
 });
+const toolCall = z.object({ id: z.string(), function: z.object({ name: z.string(), arguments: z.string() }) });
+const converseAnswer = z.object({
+  choices: z.array(z.object({ message: z.object({ content: z.string().nullish(), tool_calls: z.array(toolCall).nullish() }) })).min(1),
+  usage,
+});
 const imageAnswer = z.object({ data: z.array(z.object({ b64_json: z.string().min(1) })).min(1), usage });
 const transcript = z.object({ text: z.string(), usage });
 
@@ -27,6 +32,13 @@ function readUsage(value: z.infer<typeof usage>): Usage {
     inputTokens: value?.prompt_tokens ?? value?.input_tokens ?? null,
     outputTokens: value?.completion_tokens ?? value?.output_tokens ?? null,
   };
+}
+
+function wireMessage(message: ConversationMessage): object {
+  if (message.role === "tool") return { role: "tool", tool_call_id: message.toolCallId, content: message.content };
+  if (message.role !== "assistant" || !message.toolCalls?.length) return { role: message.role, content: message.content };
+  const calls = message.toolCalls.map(({ id, name, arguments: args }) => ({ id, type: "function", function: { name, arguments: args } }));
+  return { role: "assistant", content: message.content, tool_calls: calls };
 }
 
 /** The only place in the project that talks to an AI service. */
@@ -68,6 +80,20 @@ export function openRouter(apiKey: string, fetcher: typeof fetch = fetch): AiPro
       };
       const data = await call("/chat/completions", body, chatAnswer, signal);
       return { text: data.choices[0]!.message.content ?? "", usage: readUsage(data.usage) };
+    },
+    async converse({ model, messages, tools, mayUseTools, maxTokens, maxPrice, signal }) {
+      const body = {
+        model,
+        messages: messages.map(wireMessage),
+        tools: tools.map((tool) => ({ type: "function", function: tool })),
+        tool_choice: mayUseTools ? "auto" : "none",
+        max_tokens: maxTokens,
+        provider: { ...PRIVACY, require_parameters: true, max_price: maxPrice },
+      };
+      const data = await call("/chat/completions", body, converseAnswer, signal);
+      const { content, tool_calls: calls } = data.choices[0]!.message;
+      const toolCalls = (calls ?? []).map(({ id, function: fn }) => ({ id, name: fn.name, arguments: fn.arguments }));
+      return { text: content ?? "", toolCalls, usage: readUsage(data.usage) };
     },
     async image({ model, prompt, signal }) {
       const body = { model, prompt, n: 1, aspect_ratio: "4:5", output_format: "png", provider: PRIVACY };

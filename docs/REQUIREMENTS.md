@@ -1,0 +1,82 @@
+# Requirements matrix
+
+Numbers follow the sections of the project brief.
+
+- **Type:** *Real* works against the real service. *Mock* uses labelled demo data or a simulated send. *Mixed* is both.
+- **Status:** Not started, In progress, Working, Mocked or Incomplete. "Working" and "Mocked" need evidence: a test name or a recorded manual check.
+
+## Product
+
+| # | Requirement | Approach | Type | Planned proof | Status | Evidence |
+|---|---|---|---|---|---|---|
+| 2.1a | Biography, background, audience, ideal customer | Brand profile form | Real | API and isolation tests | Not started | |
+| 2.1b | Tone, style, pillars, topics, core messages | Structured profile fields | Real | API test | Not started | |
+| 2.1c | Past posts, stories, experiences, achievements, opinions, testimonials, case studies | Typed knowledge entries with full-text search | Real | CRUD and search tests | Not started | |
+| 2.1d | Guidelines, wording, restricted topics, calls to action, used by AI | One shared context builder; output checked for restricted topics | Real | Prompt snapshot and restricted-topic tests | Not started | |
+| 2.2a | Text and ideas | Composer | Real | End-to-end test | Not started | |
+| 2.2b | Voice recordings | Record or upload, OpenRouter transcription, editable transcript | Real | Stubbed test, live check | Not started | |
+| 2.2c | Documents | PDF, DOCX, TXT and MD, parsed with limits | Real | Parser and injection tests | Not started | |
+| 2.2d | Website and article links | SSRF-safe fetch and text extraction | Real | SSRF tests | Not started | |
+| 2.2e | AI topic suggestions | Structured output from the user's own data | Real | Schema test | Not started | |
+| 2.2f | Text posts | Structured output | Real | Schema test | Not started | |
+| 2.2g | Single-image posts, AI images | OpenRouter image or upload | Real | Stubbed test, live check | Not started | |
+| 2.2h | Infographics | AI data in a branded template, exported as PNG | Real | Render test | Not started | |
+| 2.2i | Carousels | Branded slides, exported as PDF | Real | Page-count test | Not started | |
+| 2.2j | Variations, regenerate, refine, hooks, calls to action | Each result saved as a version | Real | API test | Not started | |
+| 2.2k | Suggestions reflect the brand | Shared context builder; entries used are listed | Real | Prompt snapshot test | Not started | |
+| 2.3a | Create, edit, delete, save, preview | Editor with preview | Real | End-to-end test | Not started | |
+| 2.3b | Approve or reject | Server-side approval bound to a content hash | Real | Edit-after-approval test | Not started | |
+| 2.3c | Schedule and calendar | Month and list views in the user's time zone | Real | Daylight saving tests | Not started | |
+| 2.3d | Search, filter, five statuses | Full-text search and filters; "Published (Mock)" label | Real | API and label tests | Not started | |
+| 2.4a | Connect LinkedIn | OAuth with OpenID Connect | Real | State tests, live connection | Not started | |
+| 2.4b | Publish now or later: text and media | Official provider, off by default; mock provider for the demo | Mixed | Contract tests, live posts | Not started | |
+| 2.4c | Status, errors, retries, no duplicates | Attempt records, atomic claim, confirmed retry for unknown outcomes | Real | Crash, 429, timeout, duplicate, retry tests | Not started | |
+| 2.5a | Replies to comments on own posts | Real AI draft; mock comments and sending | Mixed | Approval and send tests | Not started | |
+| 2.5b | Comments on other posts | Same, or paste a post's text | Mixed | Approval and send tests | Not started | |
+| 2.5c | Messages to new connections | Real AI draft; mock connections and sending | Mixed | Approval and send tests | Not started | |
+| 2.5d | Responses to incoming messages | Real AI draft; mock inbox and sending | Mixed | Approval and send tests | Not started | |
+| 2.5e | Human approval before sending | Same approval service as posts | Real | Unapproved-send test | Not started | |
+| 2.5f | LinkedIn API research | `docs/LINKEDIN_API.md` | Real | Document review | In progress | `docs/LINKEDIN_API.md`; live test pending |
+| 2.6a | Published count, impressions, engagement, reactions, comments, shares | Real count; mock metrics | Mixed | Calculation tests | Not started | |
+| 2.6b | Best posts, performance over time | SQL aggregates and charts | Mock | Aggregation tests | Not started | |
+| 2.6c | AI recommendations | Real AI on mock metrics, stated clearly | Mixed | Schema test | Not started | |
+| 2.6d | Authorized data only | Provider interface is the only source | Real | Code review | Not started | |
+| 2.7a | Assistant across the app | Side panel and full page | Real | End-to-end test | Not started | |
+| 2.7b | All listed subjects | Read-only tools and a help guide | Real | The brief's four example questions | Not started | |
+| 2.7c | OpenRouter, permission checks, history, follow-ups | Server injects the user ID; conversations stored | Real | Cross-user tool test | Not started | |
+| 2.7d | Grounded, isolated, no secrets | Safe fields and source labels only | Real | Injection and missing-data tests | Not started | |
+| 2.8a | Register, login, verify, reset | Better Auth and email API | Real | Integration tests | Not started | |
+| 2.8b | Authenticator 2FA, QR, recovery codes | Better Auth with reuse protection and hashed codes | Real | Reuse tests | Not started | |
+| 2.8c | Enable or disable 2FA after identity check | Password, and a valid code to disable | Real | Re-authentication tests | Not started | |
+| 2.8d | Hashing, brute force, rate limits, sessions | Argon2id, Redis limits, session list and revoke | Real | Limit and revocation tests | Not started | |
+| 2.8e | Data isolation; auth hosted on Railway | User-scoped data layer, own PostgreSQL | Real | Cross-user suite | Not started | |
+
+## Technical
+
+| # | Requirement | Approach | Planned proof | Status | Evidence |
+|---|---|---|---|---|---|
+| 3.1a | Everything on Railway | Public web; private API, worker, PostgreSQL and Redis | Deployment check | In progress | Images and steps written, not deployed |
+| 3.1b | OpenRouter | One server-side client | Code search | Not started | |
+| 3.1c | Evaluate Postiz | `docs/decisions/001-publishing.md` | Document | Working | `docs/decisions/001-publishing.md` |
+| 3.1d | Own jobs and scheduling | BullMQ and our worker | Reconciliation test | Not started | |
+| 3.1e | GitHub | Private repository with CI | CI run | In progress | CI written, not run |
+| 3.2a | APEX branding | One theme file | Visual review | In progress | `apps/web/app/globals.css` |
+| 3.2b | Responsive, consistent, clear navigation | Shared components | Browser checks at 3 sizes | Not started | |
+| 3.2c | Loading, success, error, empty states | Shared state components | Browser checks | Not started | |
+| 3.3a | Credentials, storage, modules, migrations | Validated config, bucket, packages, Drizzle | Startup and migration tests | In progress | `config.test.ts`, `db.test.ts` |
+| 3.3b | Jobs, retries, logging, monitoring | Redacted logs, health, heartbeat, email alerts | Redaction, alert and health tests | In progress | Redaction, health and heartbeat tests |
+| 3.3c | Tests, cost-efficient models | Test suite; model and cost per request | CI, `docs/AI_MODELS.md` | Not started | |
+| 3.3d | Private networking, separate environments | Two Railway environments | Configuration checklist | In progress | `docs/DEPLOYMENT.md` |
+
+## Delivery
+
+| # | Requirement | Output | Status |
+|---|---|---|---|
+| 4.1a | Deployment, URL, demo login, repository | Live app; credentials shared privately by the owner | Not started |
+| 4.1b | README, architecture, choices, database, workflows, integrations | `README.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md` | Not started |
+| 4.1c | Variables, install, deployment, test results, tools, costs | `.env.example`, `docs/DEPLOYMENT.md`, `docs/TESTING.md`, `docs/COSTS.md` | Not started |
+| 4.1d | Limitations and future work | `docs/LIMITATIONS.md` | Not started |
+| 4.2a | Video: product demonstration | `docs/WALKTHROUGH.md`, part 1 | Not started |
+| 4.2b | Video: code walkthrough | Part 2 | Not started |
+| 4.2c | Video: infrastructure and reliability | Part 3 | Not started |
+| 4.2d | Video: project review | Part 4 | Not started |

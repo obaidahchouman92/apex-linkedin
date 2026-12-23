@@ -1,0 +1,24 @@
+/* The only theme file. Brand values come from docs/brand/tokens.css. */
+@import "../../../docs/brand/tokens.css";
+@import "tailwindcss";
+
+@theme inline {
+  --color-ink: var(--apex-ink);
+  --color-navy: var(--apex-navy);
+  --color-link: var(--apex-blue-dark);
+  --color-accent: var(--apex-sky);
+  --color-tint: var(--apex-sky-50);
+  --color-line: var(--apex-sky-100);
+  --color-muted: var(--apex-text-muted);
+  --color-surface: var(--apex-surface);
+  --font-sans: var(--apex-font-body);
+  --font-heading: var(--apex-font-heading);
+  --radius-card: var(--apex-radius-md);
+  --radius-pill: var(--apex-radius-pill);
+}
+
+body {
+  background: var(--apex-sky-50);
+  color: var(--apex-ink);
+  font-family: var(--apex-font-body);
+}

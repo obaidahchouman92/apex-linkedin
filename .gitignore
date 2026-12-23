@@ -1,0 +1,35 @@
+# secrets
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+.railway/
+
+# personal Claude settings
+.claude/settings.local.json
+CLAUDE.local.md
+
+# the assessment brief belongs to APEX, so it stays out of GitHub
+docs/brief.pdf
+
+# build, data and logs
+node_modules/
+.next/
+dist/
+coverage/
+.turbo/
+playwright-report/
+test-results/
+uploads/
+*.log
+*.sqlite
+*.db
+*.dump
+.DS_Store
+
+# local development data and generated types
+.local/
+next-env.d.ts
+*.tsbuildinfo

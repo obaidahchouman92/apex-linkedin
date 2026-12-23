@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.next
+.git
+.github
+.claude
+.local
+.env
+.env.*
+secrets
+docs/*
+!docs/brand

@@ -1,0 +1,30 @@
+/* Colours and shapes taken from https://apex-consulting.ai/ on 22 Dec 2026.
+   Names are ours, not official APEX token names. */
+@font-face { font-family: "Inter Variable"; src: url("./fonts/inter-latin-ext-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF; }
+@font-face { font-family: "Inter Variable"; src: url("./fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: "Newsreader Variable"; src: url("./fonts/newsreader-latin-ext-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF; }
+@font-face { font-family: "Newsreader Variable"; src: url("./fonts/newsreader-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122; }
+
+:root {
+  --apex-ink: #001a23;        /* headings, logo, primary buttons */
+  --apex-navy: #04334d;
+  --apex-blue-dark: #0074ab;  /* links and small text on white */
+  --apex-blue: #0092d4;       /* large text and icons only */
+  --apex-sky: #00bcff;        /* accents and gradients; never white text on it */
+  --apex-sky-200: #b6eaff;
+  --apex-sky-100: #def4ff;
+  --apex-sky-50: #effaff;     /* page tint */
+  --apex-text-muted: #4b585d; /* body text */
+  --apex-surface: #ffffff;
+
+  --apex-gradient-headline: linear-gradient(180deg, #001a23, #0092d4);
+  --apex-gradient-accent: linear-gradient(0deg, #0092d4 0%, #00bcff 100%);
+
+  --apex-font-heading: "Newsreader Variable", Georgia, serif;
+  --apex-font-body: "Inter Variable", system-ui, sans-serif;
+
+  --apex-radius-sm: 8px;
+  --apex-radius-md: 16px;
+  --apex-radius-lg: 24px;
+  --apex-radius-pill: 100px;
+}

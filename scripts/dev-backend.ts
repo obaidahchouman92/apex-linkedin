@@ -1,12 +1,13 @@
 // Laptop development only: API and worker in one process, with PGlite and no Redis.
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createAi, DEFAULT_MODELS, openRouter, sampleAi } from "@apex/ai";
 import { createAuth, memoryLimiter } from "@apex/auth";
 import { createLogger } from "@apex/config";
 import { publishDuePost } from "@apex/core";
 import { pingDb } from "@apex/db";
 import { openLocalDb } from "@apex/db/local";
-import { type EmailSender, mockLinkedIn } from "@apex/integrations";
+import { createPageFetcher, type EmailSender, folderStorage, mockLinkedIn, runHeavy } from "@apex/integrations";
 import { buildApp } from "../apps/api/src/app.ts";
 import { startWorkerMonitor } from "../apps/api/src/worker-monitor.ts";
 import { HEARTBEAT_MS, startHeartbeat } from "../apps/worker/src/heartbeat.ts";
@@ -49,7 +50,26 @@ const auth = createAuth({
   logger,
   email,
 });
-const app = await buildApp({ logger, db, auth, appUrl: APP_URL, checks: { database: () => pingDb(db) } });
+// Sample answers by default. "npm run dev:live-ai" uses the key from .env and costs money.
+const live = process.argv.includes("--live-ai");
+if (live) process.loadEnvFile(".env");
+const key = process.env.OPENROUTER_API_KEY;
+if (live && !key) throw new Error("Add OPENROUTER_API_KEY to .env first.");
+const drawSample = async () => {
+  const points = ["This image is a placeholder.", "No AI was called."].map((text) => ({ value: "", heading: text, text: "" }));
+  const spec = { kind: "infographic" as const, title: "Sample image", subtitle: "", points };
+  return (await runHeavy({ type: "design", spec, author: "Laptop only" })).pages[0]!;
+};
+const ai = createAi({
+  db,
+  logger,
+  provider: live && key ? openRouter(key) : sampleAi(drawSample),
+  models: DEFAULT_MODELS,
+  caps: { userUsd: 2, appUsd: 5 },
+});
+const files = { ai, storage: folderStorage(".local/files"), fetchPage: createPageFetcher() };
+
+const app = await buildApp({ logger, db, auth, ...files, appUrl: APP_URL, checks: { database: () => pingDb(db) } });
 await app.listen({ host: "127.0.0.1", port: 4000 });
 
 async function shutdown() {

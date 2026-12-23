@@ -20,13 +20,34 @@ const email = {
   ALERT_EMAIL_TO: z.email(),
 };
 
+const model = z.string().regex(/^[\w.-]+\/[\w.:-]+$/);
+const dollars = z.coerce.number().positive().max(1000);
+
+/** AI and private files. */
+const ai = {
+  OPENROUTER_API_KEY: z.string().min(10),
+  AI_DAILY_CAP_USER_USD: dollars.default(2),
+  AI_DAILY_CAP_APP_USD: dollars.default(5),
+  AI_MODEL_WRITING: model.optional(),
+  AI_MODEL_LIGHT: model.optional(),
+  AI_MODEL_IMAGE: model.optional(),
+  AI_MODEL_TRANSCRIPTION: model.optional(),
+};
+const bucket = {
+  BUCKET_ENDPOINT: z.url({ protocol: /^https$/ }),
+  BUCKET_REGION: z.string().min(1),
+  BUCKET_NAME: z.string().min(3),
+  BUCKET_ACCESS_KEY_ID: z.string().min(8),
+  BUCKET_SECRET_ACCESS_KEY: z.string().min(8),
+};
+
 /** Only the API needs these. */
 const auth = {
   AUTH_SECRET: z.string().min(32),
   RECOVERY_CODE_KEY: z.string().min(32),
 };
 
-export const apiSchema = z.object({ ...base, ...data, ...email, ...auth });
+export const apiSchema = z.object({ ...base, ...data, ...email, ...auth, ...ai, ...bucket });
 export const workerSchema = z.object({ ...base, ...data, ...email });
 export const migrateSchema = z.object({ DATABASE_URL: data.DATABASE_URL });
 

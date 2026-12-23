@@ -1,14 +1,21 @@
 import { type Auth, CLIENT_IP_HEADER } from "@apex/auth";
+import type { Ai } from "@apex/ai";
 import type { Logger } from "@apex/config";
 import { type Db, type UserScope, userScope } from "@apex/db";
+import type { FileStorage, PageFetcher } from "@apex/integrations";
+import { MAX_UPLOAD_BYTES } from "@apex/shared";
+import multipart from "@fastify/multipart";
 import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyBaseLogger, type FastifyRequest, LogController } from "fastify";
 import type { Redis } from "ioredis";
 import { HttpError, publicError } from "./errors.ts";
 import { accountRoutes } from "./routes/account.ts";
 import { authRoutes } from "./routes/auth.ts";
+import { aiRoutes } from "./routes/ai.ts";
 import { brandRoutes } from "./routes/brand.ts";
+import { mediaRoutes } from "./routes/media.ts";
 import { postRoutes } from "./routes/posts.ts";
+import { sourceRoutes } from "./routes/sources.ts";
 
 export type AppDeps = {
   logger: Logger;
@@ -17,6 +24,9 @@ export type AppDeps = {
   db: Db;
   auth: Auth;
   appUrl: string;
+  ai: Ai;
+  storage: FileStorage;
+  fetchPage: PageFetcher;
   /** Without Redis, request counts stay in memory. Laptop and tests only. */
   redis?: Redis;
 };
@@ -42,7 +52,7 @@ function withTimeout(check: Promise<void>): Promise<void> {
   return Promise.race([check, timeout]).finally(() => clearTimeout(timer));
 }
 
-export async function buildApp({ logger, checks, db, auth, appUrl, redis }: AppDeps) {
+export async function buildApp({ logger, checks, db, auth, appUrl, ai, storage, fetchPage, redis }: AppDeps) {
   const app = Fastify({
     loggerInstance: logger as FastifyBaseLogger,
     bodyLimit: 1_048_576,
@@ -54,6 +64,7 @@ export async function buildApp({ logger, checks, db, auth, appUrl, redis }: AppD
     const known = publicError(error);
     if (known) return reply.code(known.statusCode).send({ error: known.publicMessage });
     const status = (error as { statusCode?: number }).statusCode ?? 500;
+    if (status === 413) return reply.code(413).send({ error: "This file is too large. The limit is 10 MB." });
     if (status === 429) return reply.code(429).send({ error: "Too many requests. Try again shortly." });
     if (status >= 500) request.log.error({ err: error }, "request failed");
     return reply.code(status).send({ error: status >= 500 ? "Something went wrong." : "The request is not valid." });
@@ -84,6 +95,8 @@ export async function buildApp({ logger, checks, db, auth, appUrl, redis }: AppD
       keyGenerator: (request: FastifyRequest) => String(request.headers[CLIENT_IP_HEADER] ?? "unknown"),
     });
 
+    await api.register(multipart, { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 5, parts: 6, fieldSize: 2_000 } });
+
     // A browser always sends Origin with a change. Another site cannot fake ours, which blocks CSRF.
     api.addHook("onRequest", async (request) => {
       if (request.method !== "GET" && request.headers.origin !== appUrl) {
@@ -112,7 +125,10 @@ export async function buildApp({ logger, checks, db, auth, appUrl, redis }: AppD
     authRoutes(api, auth, appUrl);
     accountRoutes(api);
     brandRoutes(api);
-    postRoutes(api);
+    postRoutes(api, storage);
+    aiRoutes(api, ai);
+    sourceRoutes(api, { ai, fetchPage });
+    mediaRoutes(api, { ai, storage });
   });
 
   return app;

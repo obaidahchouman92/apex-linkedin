@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 const env = { ...process.env, API_INTERNAL_URL: "http://127.0.0.1:4000", NEXT_TELEMETRY_DISABLED: "1" };
 const node = process.execPath;
 const children = [
-  spawn(node, ["--import", "tsx", "scripts/dev-backend.ts"], { stdio: "inherit", env }),
+  spawn(node, ["--import", "tsx", "scripts/dev-backend.ts", ...process.argv.slice(2)], { stdio: "inherit", env }),
   spawn(node, ["../../node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1"], {
     stdio: "inherit",
     env,

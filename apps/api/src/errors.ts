@@ -10,7 +10,7 @@ export class HttpError extends Error {
   }
 }
 
-const RULE_STATUS = { not_found: 404, conflict: 409, invalid: 422 } as const;
+const RULE_STATUS = { not_found: 404, conflict: 409, invalid: 422, limit: 429, unavailable: 503 } as const;
 
 /** Returns what the user may see, or null for an unexpected error. */
 export function publicError(error: unknown): HttpError | null {

@@ -1,5 +1,5 @@
 import type { BrandProfile, KnowledgeInput, KnowledgeType, PostStatus } from "@apex/shared";
-import { and, asc, desc, eq, gte, ilike, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gte, ilike, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import type { Db } from "./client.ts";
 import {
@@ -8,14 +8,20 @@ import {
   approval,
   brandProfile,
   knowledgeEntry,
+  mediaAsset,
   post,
+  postMedia,
   postVersion,
   publication,
   publicationAttempt,
+  source,
 } from "./schema.ts";
 
 export const PAGE_SIZE = 20;
-export type Post = typeof post.$inferSelect;
+type PostRow = typeof post.$inferSelect;
+export type Media = typeof mediaAsset.$inferSelect;
+export type Source = typeof source.$inferSelect;
+export type Post = PostRow & { media: Media | null };
 export type Publication = typeof publication.$inferSelect;
 export type Attempt = typeof publicationAttempt.$inferSelect;
 type PublicationChange = Partial<Omit<Publication, "id" | "userId" | "postId" | "approvalId" | "createdAt">>;
@@ -47,6 +53,19 @@ function matches(q: string | undefined, search: PgColumn, ...columns: PgColumn[]
 /** Brand, knowledge, posts and approvals of one user. Part of `userScope`. */
 export function contentScope(db: Db, userId: string) {
   const ownPost = (id: string) => and(eq(post.userId, userId), eq(post.id, id));
+  const ownSource = (id: string) => and(eq(source.userId, userId), eq(source.id, id));
+
+  /** Adds the attached file to each post. */
+  async function withMedia(rows: PostRow[]): Promise<Post[]> {
+    if (rows.length === 0) return [];
+    const found = await db
+      .select({ postId: postMedia.postId, media: getTableColumns(mediaAsset) })
+      .from(postMedia)
+      .innerJoin(mediaAsset, and(eq(mediaAsset.userId, postMedia.userId), eq(mediaAsset.id, postMedia.mediaId)))
+      .where(and(eq(postMedia.userId, userId), inArray(postMedia.postId, rows.map((row) => row.id))));
+    const byPost = new Map(found.map((row) => [row.postId, row.media]));
+    return rows.map((row) => ({ ...row, media: byPost.get(row.id) ?? null }));
+  }
   const ownEntry = (id: string) => and(eq(knowledgeEntry.userId, userId), eq(knowledgeEntry.id, id));
 
   return {
@@ -86,6 +105,22 @@ export function contentScope(db: Db, userId: string) {
           .offset(filter.offset);
         return { rows, total: await db.$count(knowledgeEntry, where) };
       },
+      /** The entries that share the most words with a text, or the newest ones when nothing matches. */
+      relevant: async (words: string, limit: number) => {
+        const columns = { id: knowledgeEntry.id, type: knowledgeEntry.type, title: knowledgeEntry.title, content: knowledgeEntry.content };
+        // Any shared word counts. PostgreSQL quotes the words itself, so they cannot change the query.
+        const query = sql`(select string_agg(quote_literal(word), ' | ')::tsquery
+          from unnest(tsvector_to_array(to_tsvector('english', ${words.replaceAll("\\", " ")}))) word)`;
+        const own = eq(knowledgeEntry.userId, userId);
+        const found = await db
+          .select(columns)
+          .from(knowledgeEntry)
+          .where(and(own, sql`${knowledgeEntry.search} @@ ${query}`))
+          .orderBy(sql`ts_rank(${knowledgeEntry.search}, ${query}) desc`)
+          .limit(limit);
+        if (found.length > 0) return found;
+        return db.select(columns).from(knowledgeEntry).where(own).orderBy(desc(knowledgeEntry.updatedAt)).limit(limit);
+      },
       create: async (input: KnowledgeInput) => {
         const [row] = await db
           .insert(knowledgeEntry)
@@ -105,6 +140,30 @@ export function contentScope(db: Db, userId: string) {
         (await db.delete(knowledgeEntry).where(ownEntry(id)).returning({ id: knowledgeEntry.id })).length > 0,
     },
 
+    sources: {
+      list: (): Promise<Source[]> =>
+        db.select().from(source).where(eq(source.userId, userId)).orderBy(desc(source.createdAt)).limit(50),
+      byIds: (ids: string[]): Promise<Source[]> =>
+        ids.length ? db.select().from(source).where(and(eq(source.userId, userId), inArray(source.id, ids))) : Promise.resolve([]),
+      create: async (values: Pick<Source, "type" | "title" | "content"> & { url?: string }): Promise<Source> =>
+        (await db.insert(source).values({ ...values, userId }).returning())[0]!,
+      update: async (id: string, values: Pick<Source, "title" | "content">): Promise<Source | null> =>
+        (await db.update(source).set(values).where(ownSource(id)).returning())[0] ?? null,
+      remove: async (id: string) => (await db.delete(source).where(ownSource(id)).returning({ id: source.id })).length > 0,
+    },
+
+    media: {
+      get: async (id: string): Promise<Media | null> =>
+        (await db.select().from(mediaAsset).where(and(eq(mediaAsset.userId, userId), eq(mediaAsset.id, id))))[0] ?? null,
+      /** Creates the file record and puts it on the post in one step. */
+      attach: async (postId: string, values: Omit<Media, "id" | "userId" | "createdAt">) => {
+        const [row] = await db.insert(mediaAsset).values({ ...values, userId }).returning({ id: mediaAsset.id });
+        await db.insert(postMedia).values({ userId, postId, mediaId: row!.id });
+      },
+      remove: async (id: string) =>
+        void (await db.delete(mediaAsset).where(and(eq(mediaAsset.userId, userId), eq(mediaAsset.id, id)))),
+    },
+
     posts: {
       list: async (filter: { q?: string | undefined; status?: PostStatus | undefined; offset: number }) => {
         const where = and(
@@ -119,11 +178,11 @@ export function contentScope(db: Db, userId: string) {
           .orderBy(desc(post.updatedAt), desc(post.id))
           .limit(PAGE_SIZE)
           .offset(filter.offset);
-        return { rows, total: await db.$count(post, where) };
+        return { rows: await withMedia(rows), total: await db.$count(post, where) };
       },
       /** Posts with a time in this range, except drafts and posts that wait for approval. */
-      between: (from: Date, to: Date) =>
-        db
+      between: async (from: Date, to: Date): Promise<Post[]> => {
+        const rows = await db
           .select()
           .from(post)
           .where(
@@ -134,24 +193,32 @@ export function contentScope(db: Db, userId: string) {
               sql`${post.status} in ('scheduled', 'published', 'failed')`,
             ),
           )
-          .orderBy(asc(post.scheduledAt)),
-      get: async (id: string): Promise<Post | null> => (await db.select().from(post).where(ownPost(id)))[0] ?? null,
+          .orderBy(asc(post.scheduledAt));
+        return withMedia(rows);
+      },
+      get: async (id: string): Promise<Post | null> =>
+        (await withMedia(await db.select().from(post).where(ownPost(id))))[0] ?? null,
       /** Reads the post and makes other changes to it wait until this transaction ends. */
       lock: async (id: string): Promise<Post | null> =>
-        (await db.select().from(post).where(ownPost(id)).for("update"))[0] ?? null,
-      create: async (values: Pick<Post, "body" | "origin" | "status">): Promise<Post> =>
-        (await db.insert(post).values({ ...values, userId }).returning())[0]!,
+        (await withMedia(await db.select().from(post).where(ownPost(id)).for("update")))[0] ?? null,
+      create: async (values: Pick<Post, "body" | "origin" | "status">): Promise<Post> => ({
+        ...(await db.insert(post).values({ ...values, userId }).returning())[0]!,
+        media: null,
+      }),
       update: async (id: string, change: PostChange): Promise<Post | null> =>
         (
-          await db
-            .update(post)
-            .set({ ...change, revision: sql`${post.revision} + 1`, updatedAt: new Date() })
-            .where(ownPost(id))
-            .returning()
+          await withMedia(
+            await db
+              .update(post)
+              .set({ ...change, revision: sql`${post.revision} + 1`, updatedAt: new Date() })
+              .where(ownPost(id))
+              .returning(),
+          )
         )[0] ?? null,
       remove: async (id: string) => void (await db.delete(post).where(ownPost(id))),
       addVersion: async (postId: string, body: string, origin: "manual" | "ai") =>
-        void (await db.insert(postVersion).values({ userId, postId, body, origin })),
+        // The exact clock time, so several versions saved together keep their order.
+        void (await db.insert(postVersion).values({ userId, postId, body, origin, createdAt: sql`clock_timestamp()` })),
       versions: (postId: string) =>
         db
           .select({

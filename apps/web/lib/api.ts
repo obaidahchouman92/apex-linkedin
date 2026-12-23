@@ -16,10 +16,11 @@ const MESSAGES: Record<string, string> = {
   INVALID_TOKEN: "This link has expired or was already used.",
 };
 
-export async function api<T = unknown>(path: string, options: { method?: string; body?: unknown } = {}): Promise<ApiResult<T>> {
+export async function api<T = unknown>(path: string, options: { method?: string; body?: unknown; form?: FormData } = {}): Promise<ApiResult<T>> {
   try {
     const response = await fetch(`/api/${path}`, {
-      method: options.method ?? (options.body === undefined ? "GET" : "POST"),
+      method: options.method ?? (options.body === undefined && !options.form ? "GET" : "POST"),
+      ...(options.form && { body: options.form }),
       ...(options.body === undefined
         ? {}
         : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(options.body) }),

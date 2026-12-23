@@ -2,7 +2,7 @@ import type { Auth } from "@apex/auth";
 import { createLogger } from "@apex/config";
 import type { Db } from "@apex/db";
 import { expect, it } from "vitest";
-import { buildApp } from "./app.ts";
+import { type AppDeps, buildApp } from "./app.ts";
 
 const pass = async () => {};
 const fail = async () => {
@@ -15,6 +15,9 @@ const build = (checks: Record<string, () => Promise<void>>) =>
     db: {} as Db,
     auth: {} as Auth,
     appUrl: "https://app.test",
+    ai: {} as AppDeps["ai"],
+    storage: {} as AppDeps["storage"],
+    fetchPage: {} as AppDeps["fetchPage"],
   });
 
 it("reports ok when every service answers", async () => {

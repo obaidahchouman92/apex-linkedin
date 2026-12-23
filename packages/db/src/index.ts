@@ -1,5 +1,6 @@
 export * from "./client.ts";
-export { type Attempt, PAGE_SIZE, type Post, type Publication } from "./content-scope.ts";
+export { type AiSpend, aiBudget } from "./ai-budget.ts";
+export { type Attempt, type Media, PAGE_SIZE, type Post, type Publication, type Source } from "./content-scope.ts";
 export * from "./heartbeat.ts";
 export * as schema from "./schema.ts";
 export { system } from "./system.ts";

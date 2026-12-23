@@ -12,18 +12,18 @@ Numbers follow the sections of the project brief.
 | 2.1a | Biography, background, audience, ideal customer | Brand profile form | Real | API and isolation tests | Working | `apps/api/src/content.test.ts`: brand and isolation tests; checked in the browser |
 | 2.1b | Tone, style, pillars, topics, core messages | Structured profile fields | Real | API test | Working | `apps/api/src/content.test.ts`: "saves and replaces the brand profile" |
 | 2.1c | Past posts, stories, experiences, achievements, opinions, testimonials, case studies | Typed knowledge entries with full-text search | Real | CRUD and search tests | Working | `apps/api/src/content.test.ts`: "creates, finds, edits and deletes an entry" |
-| 2.1d | Guidelines, wording, restricted topics, calls to action, used by AI | One shared context builder; output checked for restricted topics | Real | Prompt snapshot and restricted-topic tests | In progress | Fields saved; use by AI comes with milestone 4 |
-| 2.2a | Text and ideas | Composer | Real | End-to-end test | In progress | Text posts can be written; AI drafting comes with milestone 4 |
-| 2.2b | Voice recordings | Record or upload, OpenRouter transcription, editable transcript | Real | Stubbed test, live check | Not started | |
-| 2.2c | Documents | PDF, DOCX, TXT and MD, parsed with limits | Real | Parser and injection tests | Not started | |
-| 2.2d | Website and article links | SSRF-safe fetch and text extraction | Real | SSRF tests | Not started | |
-| 2.2e | AI topic suggestions | Structured output from the user's own data | Real | Schema test | Not started | |
-| 2.2f | Text posts | Structured output | Real | Schema test | Not started | |
-| 2.2g | Single-image posts, AI images | OpenRouter image or upload | Real | Stubbed test, live check | Not started | |
-| 2.2h | Infographics | AI data in a branded template, exported as PNG | Real | Render test | Not started | |
-| 2.2i | Carousels | Branded slides, exported as PDF | Real | Page-count test | Not started | |
-| 2.2j | Variations, regenerate, refine, hooks, calls to action | Each result saved as a version | Real | API test | Not started | |
-| 2.2k | Suggestions reflect the brand | Shared context builder; entries used are listed | Real | Prompt snapshot test | Not started | |
+| 2.1d | Guidelines, wording, restricted topics, calls to action, used by AI | One shared context builder; output checked for restricted topics | Real | Prompt snapshot and restricted-topic tests | In progress | `packages/ai/src/ai.test.ts`: brand in every prompt; restricted topics shown before approval, `apps/api/src/ai.test.ts`. Live AI check open |
+| 2.2a | Text and ideas | Composer | Real | End-to-end test | In progress | Drafts from an idea, `apps/api/src/ai.test.ts`. Live AI check open |
+| 2.2b | Voice recordings | Record or upload, OpenRouter transcription, editable transcript | Real | Stubbed test, live check | In progress | Record or upload, editable text, `apps/api/src/ai.test.ts`. Microphone and live transcription open |
+| 2.2c | Documents | PDF, DOCX, TXT and MD, parsed with limits | Real | Parser and injection tests | In progress | `packages/integrations/src/files.test.ts`, `apps/api/src/ai.test.ts`: PDF, DOCX, TXT and MD, limits, hostile text. Not checked on Railway |
+| 2.2d | Website and article links | SSRF-safe fetch and text extraction | Real | SSRF tests | In progress | `packages/integrations/src/safe-fetch.test.ts`. Not checked with real websites |
+| 2.2e | AI topic suggestions | Structured output from the user's own data | Real | Schema test | In progress | `packages/ai/src/ai.test.ts`, `apps/api/src/ai.test.ts`. Live AI check open |
+| 2.2f | Text posts | Structured output | Real | Schema test | In progress | `packages/ai/src/ai.test.ts`, `apps/api/src/ai.test.ts`. Live AI check open |
+| 2.2g | Single-image posts, AI images | OpenRouter image or upload | Real | Stubbed test, live check | In progress | Upload and AI image, `apps/api/src/ai.test.ts`. Live AI check open; real publishing with milestone 5 |
+| 2.2h | Infographics | AI data in a branded template, exported as PNG | Real | Render test | In progress | `packages/integrations/src/files.test.ts`, `apps/api/src/ai.test.ts`; text can be corrected. Live AI check open |
+| 2.2i | Carousels | Branded slides, exported as PDF | Real | Page-count test | In progress | `packages/integrations/src/files.test.ts`, `apps/api/src/ai.test.ts`: one PDF page per slide. Live AI check open |
+| 2.2j | Variations, regenerate, refine, hooks, calls to action | Each result saved as a version | Real | API test | In progress | Variations and rewrites saved as versions, `apps/api/src/ai.test.ts`. Live AI check open |
+| 2.2k | Suggestions reflect the brand | Shared context builder; entries used are listed | Real | Prompt snapshot test | In progress | `packages/ai/src/ai.test.ts`; the page lists the entries used. Live AI check open |
 | 2.3a | Create, edit, delete, save, preview | Editor with preview | Real | End-to-end test | In progress | `apps/api/src/content.test.ts`; preview and versions checked in the browser; end-to-end test pending |
 | 2.3b | Approve or reject | Server-side approval bound to a content hash | Real | Edit-after-approval test | Working | `apps/api/src/content.test.ts`: "approval" tests, including edits after approval and changes in another tab |
 | 2.3c | Schedule and calendar | Month and list views in the user's time zone | Real | Daylight saving tests | Working | `packages/core/src/time.test.ts` (daylight saving), calendar test in `content.test.ts` |
@@ -56,7 +56,7 @@ Numbers follow the sections of the project brief.
 | # | Requirement | Approach | Planned proof | Status | Evidence |
 |---|---|---|---|---|---|
 | 3.1a | Everything on Railway | Public web; private API, worker, PostgreSQL and Redis | Deployment check | In progress | Both images build in CI and do not run as root; not deployed |
-| 3.1b | OpenRouter | One server-side client | Code search | Not started | |
+| 3.1b | OpenRouter | One server-side client | Code search | In progress | `packages/ai/src/openrouter.ts` is the only AI client. No live request yet |
 | 3.1c | Evaluate Postiz | `docs/decisions/001-publishing.md` | Document | Working | `docs/decisions/001-publishing.md` |
 | 3.1d | Own jobs and scheduling | BullMQ and our worker | Reconciliation test | In progress | `packages/core/src/publishing.test.ts`; queue test `publishing.int.test.ts` runs in CI, not yet run |
 | 3.1e | GitHub | Private repository with CI | CI run | Working | CI green on commit `7999a03` (reported by the owner) |
@@ -65,7 +65,7 @@ Numbers follow the sections of the project brief.
 | 3.2c | Loading, success, error, empty states | Shared state components | Browser checks | In progress | `components/ui.tsx`, used on every page that loads data |
 | 3.3a | Credentials, storage, modules, migrations | Validated config, bucket, packages, Drizzle | Startup and migration tests | In progress | `config.test.ts`, `db.test.ts`, `db.int.test.ts` on PostgreSQL 18 in CI |
 | 3.3b | Jobs, retries, logging, monitoring | Redacted logs, health, heartbeat, email alerts | Redaction, alert and health tests | In progress | Redaction, health and heartbeat tests; alert tests in `packages/core/src/publishing.test.ts`. Real alert emails not tested |
-| 3.3c | Tests, cost-efficient models | Test suite; model and cost per request | CI, `docs/AI_MODELS.md` | Not started | |
+| 3.3c | Tests, cost-efficient models | Test suite; model and cost per request | CI, `docs/AI_MODELS.md` | In progress | `docs/AI_MODELS.md`; model, tokens and cost saved per request. Quality not compared yet |
 | 3.3d | Private networking, separate environments | Two Railway environments | Configuration checklist | In progress | `docs/DEPLOYMENT.md` |
 
 ## Delivery

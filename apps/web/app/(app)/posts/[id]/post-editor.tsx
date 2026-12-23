@@ -9,9 +9,11 @@ import { Alert, Button, Card, Field, Loading, PageHeader, StatusBadge } from "..
 import { api } from "../../../../lib/api.ts";
 import { formatLocal } from "../../../../lib/format.ts";
 import { useApi } from "../../../../lib/use-api.ts";
+import { AiCard } from "./ai-card.tsx";
+import { MediaCard } from "./media-card.tsx";
 import { FailedCard, PublicationNote } from "./publication.tsx";
 
-type Loaded = { post: PostView; versions: PostVersionView[]; publication: PublicationView | null };
+type Loaded = { post: PostView; versions: PostVersionView[]; publication: PublicationView | null; restricted: string[] };
 
 const REFRESH_MS = 10_000;
 type Props = { id: string; name: string; timeZone: string };
@@ -34,7 +36,7 @@ export function PostEditor({ id, ...props }: Props) {
   return <Editor key={data.post.revision} {...data} {...props} reload={reload} />;
 }
 
-function Editor({ post, versions, publication, name, timeZone, reload }: Loaded & Omit<Props, "id"> & { reload: () => void }) {
+function Editor({ post, versions, publication, restricted, name, timeZone, reload }: Loaded & Omit<Props, "id"> & { reload: () => void }) {
   const router = useRouter();
   const [body, setBody] = useState(post.body);
   const [busy, setBusy] = useState(false);
@@ -71,6 +73,9 @@ function Editor({ post, versions, publication, name, timeZone, reload }: Loaded 
       </PageHeader>
       {error && <Alert kind="error">{error}</Alert>}
       {post.rejectionReason && <Alert kind="info">You rejected this version: {post.rejectionReason}</Alert>}
+      {restricted.length > 0 && (
+        <Alert kind="error">Check this text. It mentions topics that your brand profile restricts: {restricted.join(", ")}.</Alert>
+      )}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <div className="flex flex-col gap-6">
           <Card title="Write">
@@ -94,11 +99,17 @@ function Editor({ post, versions, publication, name, timeZone, reload }: Loaded 
             )}
           </Card>
           <NextStep post={post} publication={publication} timeZone={timeZone} changed={changed} busy={busy} send={send} click={click} />
+          {!locked && (
+            <>
+              <AiCard post={post} changed={changed} onUse={(text) => setBody(text)} body={body} onDone={reload} />
+              <MediaCard post={post} changed={changed} onDone={reload} />
+            </>
+          )}
         </div>
         <div className="flex flex-col gap-6">
-          <PostPreview name={name} body={body} />
+          <PostPreview name={name} body={body} media={post.media} />
           {versions.length > 1 && (
-            <Card title="Earlier versions" description="Load one, then save it to use it again.">
+            <Card title="Other versions" description="AI variations and earlier texts. Load one, then save it.">
               <ul className="flex flex-col divide-y divide-line">
                 {versions.slice(1).map((version, index) => (
                   <li key={version.id} className="flex items-center justify-between gap-4 py-3">
@@ -154,7 +165,7 @@ function NextStep({ post, publication, timeZone, changed, busy, send, click }: N
   if (post.status === "pending_approval") {
     return (
       <>
-        <Card title="Approve and schedule" description="You approve exactly the text shown here. Any later edit cancels it.">
+        <Card title="Approve and schedule" description="You approve exactly the text and media shown here. Any later change cancels it.">
           {post.provider === "mock" && (
             <Alert kind="info">Mock: this post will be simulated. Nothing is sent to LinkedIn.</Alert>
           )}

@@ -1,7 +1,9 @@
+import { type AiProvider, createAi, DEFAULT_MODELS, sampleAi } from "@apex/ai";
 import { createAuth, type Email, type Limiter, memoryLimiter } from "@apex/auth";
 import { createLogger } from "@apex/config";
 import { schema } from "@apex/db";
 import { openLocalDb } from "@apex/db/local";
+import { createPageFetcher, type FileStorage, type PageFetcher } from "@apex/integrations";
 import { base32 } from "@better-auth/utils/base32";
 import { createOTP } from "@better-auth/utils/otp";
 import { eq } from "drizzle-orm";
@@ -10,8 +12,22 @@ import { buildApp } from "./app.ts";
 export const APP_URL = "https://app.test";
 export const PASSWORD = "correct horse battery";
 
+type TestOptions = {
+  limiter?: Limiter;
+  limitByIp?: boolean;
+  provider?: AiProvider;
+  caps?: { userUsd: number; appUsd: number };
+  fetchPage?: PageFetcher;
+};
+
+/** A 1 by 1 pixel PNG. */
+export const TINY_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+);
+
 /** The real API on an in-memory PostgreSQL. Only email is replaced. */
-export async function startTestApp(options: { limiter?: Limiter; limitByIp?: boolean } = {}) {
+export async function startTestApp(options: TestOptions = {}) {
   const { db, close } = await openLocalDb();
   const outbox: Email[] = [];
   let logs = "";
@@ -26,12 +42,30 @@ export async function startTestApp(options: { limiter?: Limiter; limitByIp?: boo
     email: { send: async (email) => void outbox.push(email) },
     logger,
   });
-  const app = await buildApp({ logger, db, auth, appUrl: APP_URL, checks: {} });
+  const files = new Map<string, Uint8Array>();
+  const storage: FileStorage = {
+    put: async (key, bytes) => void files.set(key, bytes),
+    get: async (key) => {
+      const bytes = files.get(key);
+      if (!bytes) throw new Error("No such file");
+      return bytes;
+    },
+    remove: async (key) => void files.delete(key),
+  };
+  const ai = createAi({
+    db,
+    logger,
+    provider: options.provider ?? sampleAi(async () => TINY_PNG),
+    models: DEFAULT_MODELS,
+    caps: options.caps ?? { userUsd: 2, appUsd: 5 },
+  });
+  const fetchPage = options.fetchPage ?? createPageFetcher();
+  const app = await buildApp({ logger, db, auth, ai, storage, fetchPage, appUrl: APP_URL, checks: {} });
 
   /** One browser with its own cookies. */
   function browser(ip = "203.0.113.1") {
     const cookies = new Map<string, string>();
-    async function send(method: "GET" | "POST" | "PUT" | "DELETE", url: string, body?: object, headers: object = {}) {
+    async function send(method: "GET" | "POST" | "PUT" | "DELETE", url: string, body?: object | Buffer, headers: object = {}) {
       const response = await app.inject({
         method,
         url,
@@ -53,6 +87,15 @@ export async function startTestApp(options: { limiter?: Limiter; limitByIp?: boo
       cookies,
       get: (url: string) => send("GET", url),
       post: (url: string, body: object = {}, headers?: object) => send("POST", url, body, headers),
+      upload: (url: string, bytes: Uint8Array, fields: Record<string, string> = {}, fileName = "file.bin") => {
+        const boundary = "test-boundary";
+        const parts = Object.entries(fields).map(
+          ([name, value]) => `--${boundary}\r\ncontent-disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`,
+        );
+        const head = `${parts.join("")}--${boundary}\r\ncontent-disposition: form-data; name="file"; filename="${fileName}"\r\ncontent-type: application/octet-stream\r\n\r\n`;
+        const payload = Buffer.concat([Buffer.from(head), bytes, Buffer.from(`\r\n--${boundary}--\r\n`)]);
+        return send("POST", url, payload, { "content-type": `multipart/form-data; boundary=${boundary}` });
+      },
       put: (url: string, body: object = {}) => send("PUT", url, body),
       delete: (url: string) => send("DELETE", url),
       auth: (path: string, body: object = {}) => send("POST", `/api/auth/${path}`, body),
@@ -96,7 +139,7 @@ export async function startTestApp(options: { limiter?: Limiter; limitByIp?: boo
   };
 
   return {
-    app, db, outbox, browser, tokenFor, register, signedInUser, enableTwoFactor, findUser,
+    app, db, files, outbox, browser, tokenFor, register, signedInUser, enableTwoFactor, findUser,
     logs: () => logs,
     stop: async () => {
       await app.close();

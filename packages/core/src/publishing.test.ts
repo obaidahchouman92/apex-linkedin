@@ -87,6 +87,10 @@ describe("sending", () => {
 
   it("never sends content that differs from what was approved", async () => {
     const { calls, publisher } = fake();
+    const swapped = await approvedPost(scope, "With image", clock);
+    const file = { kind: "image", origin: "upload", mimeType: "image/png", sizeBytes: 1, altText: "", pages: 1, spec: null } as const;
+    await scope.media.attach(swapped.id, { ...file, sha256: "other", storageKey: crypto.randomUUID() });
+    expect(await publish(publisher, swapped.id)).toBe("approval_missing");
     const changes = [{ body: "Changed behind our back" }, { targetAccount: "someone-else" }, { provider: "official" as const }];
     for (const change of changes) {
       const post = await approvedPost(scope, "Approved text", clock);

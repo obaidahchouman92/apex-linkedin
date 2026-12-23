@@ -10,6 +10,7 @@ import { Button } from "./ui.tsx";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/create", label: "Create with AI" },
   { href: "/posts", label: "Posts" },
   { href: "/calendar", label: "Calendar" },
   { href: "/brand", label: "Brand profile" },

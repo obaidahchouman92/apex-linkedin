@@ -12,6 +12,12 @@ const valid = {
   RESEND_API_KEY: "placeholder-key",
   EMAIL_FROM: "APEX <no-reply@mail.example.com>",
   ALERT_EMAIL_TO: "alerts@example.com",
+  OPENROUTER_API_KEY: "test-openrouter-key",
+  BUCKET_ENDPOINT: "https://storage.example.com",
+  BUCKET_REGION: "auto",
+  BUCKET_NAME: "test-bucket",
+  BUCKET_ACCESS_KEY_ID: "test-access-key",
+  BUCKET_SECRET_ACCESS_KEY: "test-secret-key",
 };
 
 describe("loadConfig", () => {

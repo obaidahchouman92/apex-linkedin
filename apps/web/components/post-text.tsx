@@ -1,6 +1,7 @@
 "use client";
 
-import { POST_MAX_LENGTH } from "@apex/shared";
+import { type MediaView, POST_MAX_LENGTH } from "@apex/shared";
+import { MediaPreview } from "./media-preview.tsx";
 import { Card, TextArea } from "./ui.tsx";
 
 export function PostText({ value, onChange, disabled }: { value: string; onChange: (text: string) => void; disabled?: boolean }) {
@@ -18,7 +19,7 @@ export function PostText({ value, onChange, disabled }: { value: string; onChang
 }
 
 /** Shown as plain text, so nothing in a post can run as code. */
-export function PostPreview({ name, body }: { name: string; body: string }) {
+export function PostPreview({ name, body, media }: { name: string; body: string; media?: MediaView | null }) {
   return (
     <Card title="Preview" description="An approximation of the LinkedIn feed.">
       <article className="flex flex-col gap-3 rounded-[var(--apex-radius-sm)] border border-line p-4">
@@ -29,6 +30,7 @@ export function PostPreview({ name, body }: { name: string; body: string }) {
           <p className="font-medium">{name}</p>
         </div>
         <p className="text-sm break-words whitespace-pre-wrap">{body || "Your text appears here."}</p>
+        {media && <MediaPreview key={media.id} media={media} />}
       </article>
     </Card>
   );

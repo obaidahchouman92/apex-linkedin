@@ -1,4 +1,8 @@
 import { z } from "zod";
+import type { MediaView } from "./ai.ts";
+
+export * from "./ai.ts";
+export * from "./theme.ts";
 
 // Used by the web app and the API, so both always agree on names and limits.
 
@@ -131,6 +135,7 @@ export type PostView = {
   contentHash: string;
   /** In the user's time zone. Null when no time is set. */
   scheduledLocal: string | null;
+  media: MediaView | null;
   rejectionReason: string | null;
   updatedAt: string;
 };

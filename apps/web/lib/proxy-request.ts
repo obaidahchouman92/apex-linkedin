@@ -29,7 +29,7 @@ export async function proxyToApi(request: Request, apiUrl: string | undefined, f
       ...(hasBody ? { body: request.body, duplex: "half" } : {}),
       redirect: "manual",
       cache: "no-store",
-      signal: AbortSignal.timeout(60_000),
+      signal: AbortSignal.timeout(110_000),
     } as RequestInit);
   } catch {
     return unavailable();

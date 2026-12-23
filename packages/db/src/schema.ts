@@ -6,6 +6,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -14,7 +15,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { KnowledgeType, PostProvider, PostStatus, PublicationState, PublishErrorCode } from "@apex/shared";
+import type { DesignSpec, KnowledgeType, MediaKind, PostProvider, PostStatus, PublicationState, PublishErrorCode, SourceType } from "@apex/shared";
 
 export type ApprovalItem = "post" | "engagement";
 export type AlertKind = "publication_failed" | "publication_unknown" | "worker_stopped" | "worker_recovered";
@@ -222,6 +223,81 @@ export const approval = pgTable(
     unique("approval_owner_key").on(t.userId, t.id),
     // At most one valid approval per item.
     uniqueIndex("approval_active_key").on(t.userId, t.itemType, t.itemId).where(sql`${t.revokedAt} is null`),
+  ],
+);
+
+// --- Sources and media ---
+
+/** Text that the AI may use. We keep only the text of a recording or document, not the original file. */
+export const source = pgTable(
+  "source",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    type: text("type").$type<SourceType>().notNull(),
+    title: text("title").notNull(),
+    url: text("url"),
+    content: text("content").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("source_user_idx").on(t.userId, t.createdAt)],
+);
+
+/** Never changed after it is created. A new version is a new row, so an approval always refers to one exact file. */
+export const mediaAsset = pgTable(
+  "media_asset",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    kind: text("kind").$type<MediaKind>().notNull(),
+    origin: text("origin").$type<"upload" | "ai">().notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    sha256: text("sha256").notNull(),
+    /** A name we made up. Never contains the name of the uploaded file. */
+    storageKey: text("storage_key").notNull().unique(),
+    altText: text("alt_text").notNull().default(""),
+    pages: integer("pages").notNull().default(1),
+    /** The text of an infographic or carousel, so the user can edit it. */
+    spec: jsonb("spec").$type<DesignSpec>(),
+    createdAt: createdAt(),
+  },
+  (t) => [unique("media_asset_owner_key").on(t.userId, t.id)],
+);
+
+/** A post has at most one image or document. */
+export const postMedia = pgTable(
+  "post_media",
+  {
+    postId: uuid("post_id").primaryKey(),
+    userId: userId(),
+    mediaId: uuid("media_id").notNull().unique(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.userId, t.postId], foreignColumns: [post.userId, post.id] }).onDelete("cascade"),
+    foreignKey({ columns: [t.userId, t.mediaId], foreignColumns: [mediaAsset.userId, mediaAsset.id] }).onDelete("cascade"),
+  ],
+);
+
+/** One row per AI request. The estimated cost is reserved first and corrected afterwards. */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    task: text("task").notNull(),
+    model: text("model").notNull(),
+    promptVersion: text("prompt_version").notNull(),
+    status: text("status").$type<"reserved" | "done" | "failed">().notNull(),
+    /** Millionths of a US dollar. Whole numbers add up exactly. */
+    costMicros: integer("cost_micros").notNull(),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("ai_usage_day_idx").on(t.createdAt, t.userId),
+    check("ai_usage_cost_check", sql`${t.costMicros} >= 0`),
   ],
 );
 

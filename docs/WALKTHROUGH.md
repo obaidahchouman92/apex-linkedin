@@ -100,3 +100,27 @@ stateDiagram-v2
 **For the demo:** these tags in a post make the mock simulate a problem: `#mock-fail`, `#mock-busy` and `#mock-timeout`.
 
 **How we know the tests work:** we broke eight rules one at a time in a copy of the code. Seven were caught at once. The eighth showed a missing check, which we added.
+
+## Milestone 4: AI, sources and media
+
+**What was built:** AI drafts, rewrites, hooks, calls to action and topics; sources from voice, documents, links and notes; AI images, infographics and carousels.
+
+**How a draft is made**
+1. The user gives an idea, sources, or both.
+2. The server collects the brand profile, up to five matching knowledge entries and the chosen sources. See `packages/ai/src/prompts.ts`.
+3. It reserves the highest likely cost. If a daily cap would be passed, it stops with a clear message.
+4. It calls OpenRouter and checks the shape of the answer.
+5. It saves a post that waits for approval. Other variations become versions of the same post.
+
+**Why it is built this way**
+- **AI content always waits for a person.** A rewrite or a new image also cancels an earlier approval, because the approval covers the exact text and file.
+- **Outside text is data, never instructions.** Sources go into a separate data block, and these AI calls have no tools. Even a successful trick could only change a draft, which a person still reads.
+- **Our code draws infographics and carousels.** The AI writes only the words, so the text is sharp, on brand and easy to correct without paying again.
+- **Links are checked at the moment of connecting.** A link to a private address is refused, even through a redirect or a changed DNS answer. See `packages/integrations/src/safe-fetch.ts`.
+- **Files are read in a separate thread** with a time limit, a memory limit and no access to our keys. See `packages/integrations/src/heavy.ts`.
+- **We keep the text of a document or recording, not the file.** Less private data is stored.
+- **Images are private.** The API checks the owner on every request.
+
+**For the demo:** `npm run dev` uses fixed sample answers and says so on the page. `npm run dev:live-ai` uses the key in `.env` and costs money.
+
+**How we know the tests work:** we broke ten rules one at a time in a copy of the code. Nine were caught at once. The tenth, the check of redirects to plain IP addresses, needed one more test, which we added.

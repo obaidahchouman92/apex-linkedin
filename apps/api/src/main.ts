@@ -1,7 +1,8 @@
+import { createAi, DEFAULT_MODELS, openRouter } from "@apex/ai";
 import { createAuth, redisLimiter } from "@apex/auth";
 import { apiSchema, createLogger, loadConfig } from "@apex/config";
 import { connect, pingDb } from "@apex/db";
-import { resendSender } from "@apex/integrations";
+import { bucketStorage, createPageFetcher, resendSender } from "@apex/integrations";
 import { Redis } from "ioredis";
 import { buildApp } from "./app.ts";
 import { startWorkerMonitor } from "./worker-monitor.ts";
@@ -25,7 +26,30 @@ const auth = createAuth({
   logger,
 });
 
+const ai = createAi({
+  db,
+  logger,
+  provider: openRouter(config.OPENROUTER_API_KEY),
+  caps: { userUsd: config.AI_DAILY_CAP_USER_USD, appUsd: config.AI_DAILY_CAP_APP_USD },
+  models: {
+    writing: config.AI_MODEL_WRITING ?? DEFAULT_MODELS.writing,
+    light: config.AI_MODEL_LIGHT ?? DEFAULT_MODELS.light,
+    image: config.AI_MODEL_IMAGE ?? DEFAULT_MODELS.image,
+    transcription: config.AI_MODEL_TRANSCRIPTION ?? DEFAULT_MODELS.transcription,
+  },
+});
+const storage = bucketStorage({
+  endpoint: config.BUCKET_ENDPOINT,
+  region: config.BUCKET_REGION,
+  bucket: config.BUCKET_NAME,
+  accessKeyId: config.BUCKET_ACCESS_KEY_ID,
+  secretAccessKey: config.BUCKET_SECRET_ACCESS_KEY,
+});
+
 const app = await buildApp({
+  ai,
+  storage,
+  fetchPage: createPageFetcher(),
   logger,
   db,
   auth,

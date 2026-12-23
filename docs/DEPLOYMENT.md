@@ -36,8 +36,18 @@ Create three services from the same GitHub repository. Leave **Root Directory** 
 | `RESEND_API_KEY` | – | send-only key from Resend | same as api |
 | `EMAIL_FROM` | – | `APEX LinkedIn <no-reply@your-email-subdomain>` | same as api |
 | `ALERT_EMAIL_TO` | – | address that receives alerts | same as api |
+| `OPENROUTER_API_KEY` | – | key with a credit limit | – |
+| `AI_DAILY_CAP_USER_USD` | – | optional, `2` if empty | – |
+| `AI_DAILY_CAP_APP_USD` | – | optional, `5` if empty | – |
+| `BUCKET_ENDPOINT` | – | `${{Bucket.ENDPOINT}}` | – |
+| `BUCKET_REGION` | – | `${{Bucket.REGION}}` | – |
+| `BUCKET_NAME` | – | `${{Bucket.BUCKET}}` | – |
+| `BUCKET_ACCESS_KEY_ID` | – | `${{Bucket.ACCESS_KEY_ID}}` | – |
+| `BUCKET_SECRET_ACCESS_KEY` | – | `${{Bucket.SECRET_ACCESS_KEY}}` | – |
 
-The names `web`, `api`, `Postgres` and `Redis` must match the service names in the project. Use `DATABASE_URL`, never `DATABASE_PUBLIC_URL`.
+For the files, choose **Create**, then **Bucket**, once in each environment. Use a separate bucket and a separate OpenRouter key for development and production.
+
+The names `web`, `api`, `Postgres`, `Redis` and `Bucket` must match the service names in the project. Use `DATABASE_URL`, never `DATABASE_PUBLIC_URL`.
 
 ### Generated values
 
@@ -58,4 +68,5 @@ The API and the worker do not start until all of their variables are set. The lo
 1. Deploy `api` first, then `worker` and `web`.
 2. Open `https://<web domain>/health`. It should show `{"status":"ok"}`.
 3. Confirm that `api`, `worker`, `Postgres` and `Redis` show no public address under **Settings → Networking**.
+4. Create an infographic on a post, reload the page and download it. This checks the bucket.
 5. Test the alert: stop the `worker` service in the development environment. An email should arrive after about 3 to 4 minutes, and another one after you start it again.

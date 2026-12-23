@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:live-ai": "node scripts/dev.mjs --live-ai",
+    "linkedin:preview": "node scripts/linkedin-live-test.ts",
+    "linkedin:post": "node scripts/linkedin-live-test.ts --publish",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "tsc -p tsconfig.json && tsc -p apps/web/tsconfig.json",
     "lint": "eslint .",

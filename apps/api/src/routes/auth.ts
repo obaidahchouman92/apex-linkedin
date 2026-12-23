@@ -58,6 +58,7 @@ export function authRoutes(app: FastifyInstance, auth: Auth, appUrl: string) {
     } catch {
       // Not JSON, so there is nothing useful for the browser.
     }
-    return reply.send(withoutTokens(body) ?? {});
+    // Only ever a JSON object. Fastify turns a returned object into JSON, never into HTML or plain text.
+    return body !== null && typeof body === "object" ? withoutTokens(body) : {};
   });
 }

@@ -1,6 +1,6 @@
 # LinkedIn API: capabilities and restrictions
 
-Checked against official LinkedIn documentation on 22 December 2026. Nothing here has been confirmed with a live call yet.
+Checked against official LinkedIn documentation on 22 December 2026. One live text post on the same day confirmed the points marked "Confirmed". Everything else comes from the documentation only.
 
 ## Summary
 
@@ -22,7 +22,7 @@ Checked against official LinkedIn documentation on 22 December 2026. Nothing her
 - [Visibility](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/post-api-schema?view=li-lms-2026-11) can be `CONNECTIONS`, `PUBLIC`, `LOGGED_IN` or `CONTAINER`.
 - [Documents](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/documents-api?view=li-lms-2026-11): PDF, PPT, PPTX, DOC or DOCX, up to 100 MB and 300 pages.
 - [Images](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/images-api?view=li-lms-2026-11): JPG, PNG or GIF, under 36,152,320 pixels.
-- Version `202601` is retired on 15 January 2027. Our candidate version is `202611`.
+- Version `202601` is retired on 15 January 2027. We use `202611`, confirmed by the live post.
 
 ## Access tokens
 
@@ -32,10 +32,10 @@ Checked against official LinkedIn documentation on 22 December 2026. Nothing her
 
 | Question | What the documentation says | How we settle it |
 |---|---|---|
-| Which endpoint can a self-serve app use? | [Share on LinkedIn](https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin) still shows `/v2/ugcPosts`; the Posts API says it replaces it | Live test |
+| Which endpoint can a self-serve app use? | [Share on LinkedIn](https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin) still shows `/v2/ugcPosts`; the Posts API says it replaces it | Confirmed: `/rest/posts` answered `201` for our self-serve app |
 | Which permission allows comments? | Posts page: `w_member_social`. [Comments page](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/comments-api?view=li-lms-2026-11): `w_member_social_feed` | Stay on the mock unless LinkedIn grants the scope |
-| Does `CONNECTIONS` work for a personal post? | Listed as a value, but not confirmed for members | Live test |
-| Is the OpenID `sub` the author ID? | Not stated | Live test |
+| Does `CONNECTIONS` work for a personal post? | Listed as a value, but not confirmed for members | Confirmed: LinkedIn accepted it for a member post |
+| Is the OpenID `sub` the author ID? | Not stated | Confirmed: `urn:li:person:{sub}` was accepted as the author |
 | Is there a duplicate-post error? | Not stated | Our own duplicate prevention does not rely on it |
 | What are the posting limits? | Share on LinkedIn lists 150 requests per member and 100,000 per app each day, without naming endpoints | Handle `429` and `Retry-After` |
 

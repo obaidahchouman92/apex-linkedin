@@ -21,4 +21,4 @@ All AI calls go through OpenRouter, from the API only. The code is in `packages/
 
 ## Not checked yet
 
-The quality of the answers has not been compared between models, and no live request has been made. The owner runs the live check.
+The owner ran live requests on 22 December 2026: a draft, an image, an infographic and a carousel, in 3 to 14 seconds each. Voice to text has not been tried live. The quality of the answers has not been compared between models.

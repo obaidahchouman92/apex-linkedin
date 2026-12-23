@@ -9,6 +9,7 @@ brand guide that we found, and the brief says official assets are provided separ
 |---|---|
 | `apex-logo.svg` | The site's header logo, path unchanged |
 | `apex-logo-white.svg` | Same path, recoloured white by us for dark backgrounds |
+| `apps/web/app/icon.svg` | Browser tab icon, made by us: the letter A of the logo, path unchanged, in white on ink |
 | `tokens.css` | Colours, radii and fonts as CSS variables |
 
 Do not redraw, stretch or add effects to the logo.

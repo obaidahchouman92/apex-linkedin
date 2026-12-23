@@ -1,6 +1,6 @@
 "use client";
 
-import { MAX_SOURCES, MAX_UPLOAD_BYTES, SOURCE_MAX_LENGTH, SOURCE_TYPES, type SourceView } from "@apex/shared";
+import { MAX_SOURCES, SOURCE_MAX_LENGTH, SOURCE_TYPES, type SourceView } from "@apex/shared";
 import { useState } from "react";
 import { InlineForm } from "../../../components/inline-form.tsx";
 import { Alert, Button, Card, Empty, Field, Loading, TextArea } from "../../../components/ui.tsx";
@@ -20,7 +20,6 @@ export function Sources({ sources, error, selected, onSelect, onChange }: Props)
   const [problem, setProblem] = useState<string>();
 
   async function upload(file: File): Promise<string | void> {
-    if (file.size > MAX_UPLOAD_BYTES) return "This file is too large. The limit is 10 MB.";
     const form = new FormData();
     form.set("file", file);
     const result = await api<{ source: SourceView }>("sources/file", { form });

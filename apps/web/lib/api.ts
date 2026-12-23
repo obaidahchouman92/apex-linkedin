@@ -1,5 +1,7 @@
 "use client";
 
+import { MAX_UPLOAD_BYTES } from "@apex/shared";
+
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
 
 const MESSAGES: Record<string, string> = {
@@ -17,6 +19,11 @@ const MESSAGES: Record<string, string> = {
 };
 
 export async function api<T = unknown>(path: string, options: { method?: string; body?: unknown; form?: FormData } = {}): Promise<ApiResult<T>> {
+  // Checked before sending. The connection closes early for a file that is too large, and then the real reason is lost.
+  const file = options.form?.get("file");
+  if (file instanceof File && file.size > MAX_UPLOAD_BYTES) {
+    return { ok: false, status: 413, error: "This file is too large. The limit is 10 MB." };
+  }
   try {
     const response = await fetch(`/api/${path}`, {
       method: options.method ?? (options.body === undefined && !options.form ? "GET" : "POST"),

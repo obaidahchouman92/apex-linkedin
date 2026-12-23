@@ -1,5 +1,5 @@
 import type { BrandProfile, KnowledgeInput, KnowledgeType, PostStatus } from "@apex/shared";
-import { and, asc, desc, eq, getTableColumns, gte, ilike, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gte, ilike, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import type { Db } from "./client.ts";
 import {
@@ -25,7 +25,7 @@ export type Post = PostRow & { media: Media | null };
 export type Publication = typeof publication.$inferSelect;
 export type Attempt = typeof publicationAttempt.$inferSelect;
 type PublicationChange = Partial<Omit<Publication, "id" | "userId" | "postId" | "approvalId" | "createdAt">>;
-type PostChange = Partial<Pick<Post, "body" | "status" | "origin" | "scheduledAt" | "rejectionReason">>;
+type PostChange = Partial<Pick<Post, "body" | "status" | "origin" | "scheduledAt" | "rejectionReason" | "provider" | "targetAccount">>;
 
 const brandColumns = {
   biography: brandProfile.biography,
@@ -198,6 +198,14 @@ export function contentScope(db: Db, userId: string) {
       },
       get: async (id: string): Promise<Post | null> =>
         (await withMedia(await db.select().from(post).where(ownPost(id))))[0] ?? null,
+      /** Unpublished posts that are meant for the real LinkedIn. */
+      officialIds: async (): Promise<string[]> =>
+        (
+          await db
+            .select({ id: post.id })
+            .from(post)
+            .where(and(eq(post.userId, userId), eq(post.provider, "official"), ne(post.status, "published")))
+        ).map((row) => row.id),
       /** Reads the post and makes other changes to it wait until this transaction ends. */
       lock: async (id: string): Promise<Post | null> =>
         (await withMedia(await db.select().from(post).where(ownPost(id)).for("update")))[0] ?? null,

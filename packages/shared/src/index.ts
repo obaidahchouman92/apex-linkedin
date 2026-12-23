@@ -29,7 +29,10 @@ export const PUBLISH_ERRORS = {
   rate_limited: "LinkedIn asked us to wait before sending more.",
   unavailable: "LinkedIn could not be reached.",
   content_rejected: "LinkedIn did not accept this content.",
+  not_allowed: "LinkedIn did not allow this app to publish the post.",
   connection_expired: "The LinkedIn connection has expired. Connect the account again.",
+  account_changed: "This post was approved for another LinkedIn account. Choose the account again.",
+  media_unavailable: "The attached file is not the one you approved. Attach it again.",
   timeout: "LinkedIn did not answer in time.",
   interrupted: "Publishing was interrupted before we got an answer.",
   official_disabled: "Real publishing is turned off for this account.",
@@ -105,6 +108,9 @@ export const approveInput = z.strictObject({
 /** The user checked LinkedIn after an unknown outcome and says what they found. */
 export const resolveInput = z.strictObject({ checkedLinkedIn: z.literal(true), onLinkedIn: z.boolean() });
 
+/** The server looks up the account itself. A client can never name one. */
+export const targetInput = z.strictObject({ revision, provider: z.enum(["mock", "official"]) });
+
 export const calendarQuery = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) });
 
 export const timeZoneInput = z.strictObject({
@@ -145,6 +151,13 @@ export type PublicationView = {
   error: string | null;
   /** When we try again, on the user's clock. */
   nextAttemptLocal: string | null;
+};
+export type LinkedInView = {
+  /** False for the demo account, and when this server has no LinkedIn app. */
+  available: boolean;
+  /** True when this user may publish for real. */
+  publishing: boolean;
+  connection: { name: string; expiresAt: string; status: "active" | "expiring" | "expired" } | null;
 };
 export type KnowledgeView = KnowledgeInput & { id: string; updatedAt: string };
 export type PostVersionView = { id: string; body: string; origin: "manual" | "ai"; createdAt: string };

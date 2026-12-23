@@ -1,10 +1,12 @@
-import type { LinkedInPublisher, PublishResult } from "@apex/integrations";
+import type { LinkedInPublisher, PublishInput, PublishResult } from "@apex/integrations";
 import { type Db, system, type UserScope, userScope } from "@apex/db";
 import type { PostProvider } from "@apex/shared";
+import { mayPublishForReal, type RealPublishing } from "./linkedin.ts";
 import { postHash } from "./posts.ts";
 
 export const MAX_TRIES = 5;
-export const CALL_TIMEOUT_MS = 30_000;
+/** Covers reading and uploading a file, and then the post itself. */
+export const CALL_TIMEOUT_MS = 150_000;
 /** Much longer than one call can take, so a slow worker is never mistaken for a crashed one. */
 export const INTERRUPTED_AFTER_MS = 5 * 60_000;
 
@@ -12,11 +14,13 @@ export type PublishDeps = {
   db: Db;
   /** Real publishing is impossible unless an official publisher is given here. */
   publishers: Partial<Record<PostProvider, LinkedInPublisher>>;
+  /** Who may publish for real. Nobody, unless this is given. */
+  realPublishing?: RealPublishing;
   now?: () => Date;
 };
 export type PublishOutcome = PublishResult["kind"] | "skipped" | "approval_missing";
 
-type Claim = { publicationId: string; attempt: number; body: string; targetAccount: string };
+type Claim = { provider: PostProvider; attempt: number; connectionId: string | null; input: Omit<PublishInput, "signal"> };
 
 /** Sends one post if it is due and approved. Safe to call many times, from many workers. */
 export async function publishDuePost(deps: PublishDeps, postId: string): Promise<PublishOutcome> {
@@ -25,19 +29,40 @@ export async function publishDuePost(deps: PublishDeps, postId: string): Promise
   if (!owner) return "skipped";
   const scope = userScope(deps.db, owner.userId);
 
+  // The database refuses such a post too. This covers an account that became a demo account later.
+  if (owner.isDemo && owner.provider !== "mock") {
+    return scope.transaction((tx) => refuseDemoPost(tx, postId, now()));
+  }
+
   // Step 1: claim the post and save an attempt. This is stored before anything is sent.
   const claim = await scope.transaction((tx) => claimPost(tx, postId, now()));
   if (typeof claim === "string") return claim;
 
-  // Step 2: send. The demo account can only ever use the mock.
-  const publisher = owner.isDemo && owner.provider !== "mock" ? undefined : deps.publishers[owner.provider];
+  // Step 2: send. Real publishing needs the server's switch and list, checked again at this moment.
+  const { provider } = claim;
+  const allowed = provider === "mock" || mayPublishForReal(deps.realPublishing, owner);
+  const publisher = allowed ? deps.publishers[provider] : undefined;
   const result: PublishResult = publisher
-    ? await send(publisher, claim)
+    ? await send(publisher, claim.input)
     : { kind: "rejected", code: "official_disabled" };
 
   // Step 3: save what happened. If we crash before this, step 1 leaves the post marked as "sending".
-  await scope.transaction((tx) => saveResult(tx, postId, claim.publicationId, claim.attempt, result, now()));
+  await scope.transaction(async (tx) => {
+    await saveResult(tx, postId, claim.input.publicationId, claim.attempt, result, now());
+    // Only the connection we used. The user may have connected again in the meantime.
+    const expired = result.kind === "rejected" && result.code === "connection_expired";
+    if (expired && claim.connectionId) await tx.linkedIn.markInvalid(claim.connectionId);
+  });
   return result.kind;
+}
+
+async function refuseDemoPost(tx: UserScope, postId: string, now: Date): Promise<PublishOutcome> {
+  const post = await tx.posts.lock(postId);
+  if (post?.status !== "scheduled" || !post.scheduledAt || post.scheduledAt > now) return "skipped";
+  await tx.approvals.revoke("post", postId);
+  await tx.publications.cancelPending(postId);
+  await tx.posts.update(postId, { status: "failed" });
+  return "rejected";
 }
 
 async function claimPost(tx: UserScope, postId: string, now: Date): Promise<Claim | "skipped" | "approval_missing"> {
@@ -71,10 +96,23 @@ async function claimPost(tx: UserScope, postId: string, now: Date): Promise<Clai
     attemptCount: attempt,
     tries: publication.tries + 1,
   });
-  return { publicationId: publication.id, attempt, body: post.body, targetAccount };
+  const { media, userId, body } = post;
+  const stored = provider === "official" ? await tx.linkedIn.getSealed() : null;
+  const connection = stored && {
+    memberId: stored.memberId,
+    expiresAt: stored.expiresAt,
+    invalid: stored.invalid,
+    token: { ciphertext: stored.tokenCiphertext, nonce: stored.tokenNonce, keyVersion: stored.tokenKeyVersion },
+  };
+  return {
+    attempt,
+    provider,
+    connectionId: stored?.id ?? null,
+    input: { publicationId: publication.id, userId, body, targetAccount, media, connection },
+  };
 }
 
-async function send(publisher: LinkedInPublisher, claim: Claim): Promise<PublishResult> {
+async function send(publisher: LinkedInPublisher, input: Claim["input"]): Promise<PublishResult> {
   const controller = new AbortController();
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<PublishResult>((resolve) => {
@@ -84,8 +122,7 @@ async function send(publisher: LinkedInPublisher, claim: Claim): Promise<Publish
     }, CALL_TIMEOUT_MS);
   });
   try {
-    const { publicationId, body, targetAccount } = claim;
-    return await Promise.race([publisher.publish({ publicationId, body, targetAccount, signal: controller.signal }), timeout]);
+    return await Promise.race([publisher.publish({ ...input, signal: controller.signal }), timeout]);
   } catch {
     // The request may have arrived before the error, so we cannot say that nothing was posted.
     return { kind: "unknown", code: "interrupted" };

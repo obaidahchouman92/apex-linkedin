@@ -14,13 +14,13 @@ Numbers follow the sections of the project brief.
 | 2.1c | Past posts, stories, experiences, achievements, opinions, testimonials, case studies | Typed knowledge entries with full-text search | Real | CRUD and search tests | Working | `apps/api/src/content.test.ts`: "creates, finds, edits and deletes an entry" |
 | 2.1d | Guidelines, wording, restricted topics, calls to action, used by AI | One shared context builder; output checked for restricted topics | Real | Prompt snapshot and restricted-topic tests | In progress | `packages/ai/src/ai.test.ts`: brand in every prompt; restricted topics shown before approval, `apps/api/src/ai.test.ts`. Live AI check open |
 | 2.2a | Text and ideas | Composer | Real | End-to-end test | In progress | Drafts from an idea, `apps/api/src/ai.test.ts`. Live check by the owner on 22 December |
-| 2.2b | Voice recordings | Record or upload, OpenRouter transcription, editable transcript | Real | Stubbed test, live check | In progress | Record or upload, editable text, `apps/api/src/ai.test.ts`. Microphone and live transcription open |
+| 2.2b | Voice recordings | Record or upload, OpenRouter transcription, editable transcript | Real | Stubbed test, live check | Working | `apps/api/src/ai.test.ts`. Owner, live on Railway, 22 December: recording and transcription |
 | 2.2c | Documents | PDF, DOCX, TXT and MD, parsed with limits | Real | Parser and injection tests | In progress | `packages/integrations/src/files.test.ts`, `apps/api/src/ai.test.ts`: PDF, DOCX, TXT and MD, limits, hostile text. Not checked on Railway |
 | 2.2d | Website and article links | SSRF-safe fetch and text extraction | Real | SSRF tests | In progress | `packages/integrations/src/safe-fetch.test.ts`. One real website read by the owner on 22 December |
 | 2.2e | AI topic suggestions | Structured output from the user's own data | Real | Schema test | In progress | `packages/ai/src/ai.test.ts`, `apps/api/src/ai.test.ts`. Live AI check open |
 | 2.2f | Text posts | Structured output | Real | Schema test | In progress | `packages/ai/src/ai.test.ts`, `apps/api/src/ai.test.ts`. Live AI check open |
 | 2.2g | Single-image posts, AI images | OpenRouter image or upload | Real | Stubbed test, live check | In progress | Upload and AI image, `apps/api/src/ai.test.ts`. Live check by the owner on 22 December; real publishing with milestone 5 |
-| 2.2h | Infographics | AI data in a branded template, exported as PNG | Real | Render test | In progress | `packages/integrations/src/files.test.ts`, `apps/api/src/ai.test.ts`; text can be corrected. Live check by the owner on 22 December |
+| 2.2h | Infographics | AI data in a branded template, exported as PNG | Real | Render test | Working | `packages/integrations/src/files.test.ts`, `apps/api/src/ai.test.ts`; text can be corrected. Owner, live on Railway, 22 December, still there after a reload |
 | 2.2i | Carousels | Branded slides, exported as PDF | Real | Page-count test | In progress | `packages/integrations/src/files.test.ts`, `apps/api/src/ai.test.ts`: one PDF page per slide. Live check by the owner on 22 December |
 | 2.2j | Variations, regenerate, refine, hooks, calls to action | Each result saved as a version | Real | API test | In progress | Variations and rewrites saved as versions, `apps/api/src/ai.test.ts`. Live AI check open |
 | 2.2k | Suggestions reflect the brand | Shared context builder; entries used are listed | Real | Prompt snapshot test | In progress | `packages/ai/src/ai.test.ts`; the page lists the entries used. Live AI check open |
@@ -28,15 +28,15 @@ Numbers follow the sections of the project brief.
 | 2.3b | Approve or reject | Server-side approval bound to a content hash | Real | Edit-after-approval test | Working | `apps/api/src/content.test.ts`: "approval" tests, including edits after approval and changes in another tab |
 | 2.3c | Schedule and calendar | Month and list views in the user's time zone | Real | Daylight saving tests | Working | `packages/core/src/time.test.ts` (daylight saving), calendar test in `content.test.ts` |
 | 2.3d | Search, filter, five statuses | Full-text search and filters; "Published (Mock)" label | Real | API and label tests | Working | `apps/api/src/content.test.ts`: "searches and filters" and the mock label test |
-| 2.4a | Connect LinkedIn | OAuth with OpenID Connect | Real | State tests, live connection | Not started | |
-| 2.4b | Publish now or later: text and media | Official provider, off by default; mock provider for the demo | Mixed | Contract tests, live posts | In progress | Text posts through the mock: `packages/core/src/publishing.test.ts`, checked in the browser. Media comes with milestone 4, real publishing with milestone 5 |
-| 2.4c | Status, errors, retries, no duplicates | Attempt records, atomic claim, confirmed retry for unknown outcomes | Real | Crash, 429, timeout, duplicate, retry tests | In progress | `packages/core/src/publishing.test.ts`: crash, 429, timeout, duplicates, confirmed retry. Tests on real PostgreSQL and Redis run in CI, not yet run |
+| 2.4a | Connect LinkedIn | OAuth with OpenID Connect | Real | State tests, live connection | In progress | `apps/api/src/linkedin.test.ts` (state used once, bound to user and session), `packages/integrations/src/linkedin-connection.test.ts` (encryption). Real connection still open |
+| 2.4b | Publish now or later: text and media | Official provider, off by default; mock provider for the demo | Mixed | Contract tests, live posts | In progress | Mock: `packages/core/src/publishing.test.ts`. Real: `official-linkedin.test.ts`, `real-publishing.test.ts`; one live text post on 22 December with a separate command. Live posts from the app still open |
+| 2.4c | Status, errors, retries, no duplicates | Attempt records, atomic claim, confirmed retry for unknown outcomes | Real | Crash, 429, timeout, duplicate, retry tests | Working | `packages/core/src/publishing.test.ts`: crash, 429, timeout, duplicates, confirmed retry. Real PostgreSQL and Redis: `publishing.int.test.ts`, green in CI |
 | 2.5a | Replies to comments on own posts | Real AI draft; mock comments and sending | Mixed | Approval and send tests | Not started | |
 | 2.5b | Comments on other posts | Same, or paste a post's text | Mixed | Approval and send tests | Not started | |
 | 2.5c | Messages to new connections | Real AI draft; mock connections and sending | Mixed | Approval and send tests | Not started | |
 | 2.5d | Responses to incoming messages | Real AI draft; mock inbox and sending | Mixed | Approval and send tests | Not started | |
 | 2.5e | Human approval before sending | Same approval service as posts | Real | Unapproved-send test | Not started | |
-| 2.5f | LinkedIn API research | `docs/LINKEDIN_API.md` | Real | Document review | In progress | `docs/LINKEDIN_API.md`; live test pending |
+| 2.5f | LinkedIn API research | `docs/LINKEDIN_API.md` | Real | Document review | In progress | `docs/LINKEDIN_API.md`; one live post confirmed the open questions |
 | 2.6a | Published count, impressions, engagement, reactions, comments, shares | Real count; mock metrics | Mixed | Calculation tests | Not started | |
 | 2.6b | Best posts, performance over time | SQL aggregates and charts | Mock | Aggregation tests | Not started | |
 | 2.6c | AI recommendations | Real AI on mock metrics, stated clearly | Mixed | Schema test | Not started | |
@@ -45,28 +45,28 @@ Numbers follow the sections of the project brief.
 | 2.7b | All listed subjects | Read-only tools and a help guide | Real | The brief's four example questions | Not started | |
 | 2.7c | OpenRouter, permission checks, history, follow-ups | Server injects the user ID; conversations stored | Real | Cross-user tool test | Not started | |
 | 2.7d | Grounded, isolated, no secrets | Safe fields and source labels only | Real | Injection and missing-data tests | Not started | |
-| 2.8a | Register, login, verify, reset | Better Auth and email API | Real | Integration tests | In progress | `apps/api/src/auth.test.ts`, checked in the browser locally; real email delivery not tested |
+| 2.8a | Register, login, verify, reset | Better Auth and email API | Real | Integration tests | Working | `apps/api/src/auth.test.ts`. Owner, live on Railway, 22 December: registration with a real email, confirmation and sign-in |
 | 2.8b | Authenticator 2FA, QR, recovery codes | Better Auth with reuse protection and hashed codes | Real | Reuse tests | In progress | `auth.test.ts` (code reuse, simultaneous use, hashed recovery codes); not tested with a phone |
 | 2.8c | Enable or disable 2FA after identity check | Password, and a valid code to disable | Real | Re-authentication tests | Working | `auth.test.ts`: "needs both the password and a valid code to turn off" |
-| 2.8d | Hashing, brute force, rate limits, sessions | Argon2id, Redis limits, session list and revoke | Real | Limit and revocation tests | In progress | `auth.test.ts`, `limits.test.ts`; real Redis test `limits.int.test.ts` runs in CI, not yet run |
-| 2.8e | Data isolation; auth hosted on Railway | User-scoped data layer, own PostgreSQL | Real | Cross-user suite | In progress | Cross-user tests in `auth.test.ts` and `content.test.ts`; not deployed |
+| 2.8d | Hashing, brute force, rate limits, sessions | Argon2id, Redis limits, session list and revoke | Real | Limit and revocation tests | Working | `auth.test.ts`, `limits.test.ts`; `limits.int.test.ts` on real Redis, green in CI |
+| 2.8e | Data isolation; auth hosted on Railway | User-scoped data layer, own PostgreSQL | Real | Cross-user suite | Working | Cross-user tests in `auth.test.ts`, `content.test.ts`, `ai.test.ts`, `linkedin.test.ts`; runs on Railway |
 
 ## Technical
 
 | # | Requirement | Approach | Planned proof | Status | Evidence |
 |---|---|---|---|---|---|
-| 3.1a | Everything on Railway | Public web; private API, worker, PostgreSQL and Redis | Deployment check | In progress | Both images build in CI and do not run as root; not deployed |
+| 3.1a | Everything on Railway | Public web; private API, worker, PostgreSQL and Redis | Deployment check | In progress | Development is deployed. Only web has a public address, checked on 22 December. Production is still empty |
 | 3.1b | OpenRouter | One server-side client | Code search | In progress | `packages/ai/src/openrouter.ts` is the only AI client. Live requests by the owner on 22 December |
 | 3.1c | Evaluate Postiz | `docs/decisions/001-publishing.md` | Document | Working | `docs/decisions/001-publishing.md` |
-| 3.1d | Own jobs and scheduling | BullMQ and our worker | Reconciliation test | In progress | `packages/core/src/publishing.test.ts`; queue test `publishing.int.test.ts` runs in CI, not yet run |
-| 3.1e | GitHub | Private repository with CI | CI run | Working | CI green on commit `7999a03` (reported by the owner) |
+| 3.1d | Own jobs and scheduling | BullMQ and our worker | Reconciliation test | Working | `packages/core/src/publishing.test.ts`; `publishing.int.test.ts`, green in CI |
+| 3.1e | GitHub | Private repository with CI | CI run | Working | All CI jobs green on commit `3962080` |
 | 3.2a | APEX branding | One theme file | Visual review | In progress | Current pages checked in the browser |
 | 3.2b | Responsive, consistent, clear navigation | Shared components | Browser checks at 3 sizes | In progress | All current pages checked at phone width; posts, editor and calendar at tablet width; full check in milestone 7 |
 | 3.2c | Loading, success, error, empty states | Shared state components | Browser checks | In progress | `components/ui.tsx`, used on every page that loads data |
-| 3.3a | Credentials, storage, modules, migrations | Validated config, bucket, packages, Drizzle | Startup and migration tests | In progress | `config.test.ts`, `db.test.ts`, `db.int.test.ts` on PostgreSQL 18 in CI |
+| 3.3a | Credentials, storage, modules, migrations | Validated config, bucket, packages, Drizzle | Startup and migration tests | Working | `config.test.ts`, `db.test.ts`, `db.int.test.ts` on PostgreSQL 18 in CI; migrations and bucket checked on Railway |
 | 3.3b | Jobs, retries, logging, monitoring | Redacted logs, health, heartbeat, email alerts | Redaction, alert and health tests | In progress | Redaction, health and heartbeat tests; alert tests in `packages/core/src/publishing.test.ts`. Real alert emails not tested |
 | 3.3c | Tests, cost-efficient models | Test suite; model and cost per request | CI, `docs/AI_MODELS.md` | In progress | `docs/AI_MODELS.md`; model, tokens and cost saved per request. Quality not compared yet |
-| 3.3d | Private networking, separate environments | Two Railway environments | Configuration checklist | In progress | `docs/DEPLOYMENT.md` |
+| 3.3d | Private networking, separate environments | Two Railway environments | Configuration checklist | In progress | `docs/DEPLOYMENT.md`; development checked on Railway, production not set up yet |
 
 ## Delivery
 

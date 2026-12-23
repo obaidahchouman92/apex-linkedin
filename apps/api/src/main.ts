@@ -2,7 +2,7 @@ import { createAi, DEFAULT_MODELS, openRouter } from "@apex/ai";
 import { createAuth, redisLimiter } from "@apex/auth";
 import { apiSchema, createLogger, loadConfig } from "@apex/config";
 import { connect, pingDb } from "@apex/db";
-import { bucketStorage, createPageFetcher, resendSender } from "@apex/integrations";
+import { bucketStorage, createPageFetcher, linkedInConnector, resendSender } from "@apex/integrations";
 import { Redis } from "ioredis";
 import { buildApp } from "./app.ts";
 import { startWorkerMonitor } from "./worker-monitor.ts";
@@ -46,7 +46,23 @@ const storage = bucketStorage({
   secretAccessKey: config.BUCKET_SECRET_ACCESS_KEY,
 });
 
+const { LINKEDIN_CLIENT_ID: clientId, LINKEDIN_CLIENT_SECRET: clientSecret, LINKEDIN_TOKEN_KEY: tokenKey } = config;
+const linkedIn = {
+  connector:
+    clientId && clientSecret && tokenKey
+      ? linkedInConnector({
+          clientId,
+          clientSecret,
+          redirectUri: `${appUrl}/api/linkedin/callback`,
+          tokenKey: { key: Buffer.from(tokenKey, "base64url"), version: config.LINKEDIN_TOKEN_KEY_VERSION },
+          log: (details) => logger.warn(details, "linkedin connection problem"),
+        })
+      : undefined,
+  realPublishing: { enabled: config.LINKEDIN_PUBLISHING_ENABLED, allowlist: config.LINKEDIN_PUBLISH_ALLOWLIST },
+};
+
 const app = await buildApp({
+  linkedIn,
   ai,
   storage,
   fetchPage: createPageFetcher(),

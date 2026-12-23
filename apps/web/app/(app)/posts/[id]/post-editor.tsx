@@ -12,6 +12,7 @@ import { useApi } from "../../../../lib/use-api.ts";
 import { AiCard } from "./ai-card.tsx";
 import { MediaCard } from "./media-card.tsx";
 import { FailedCard, PublicationNote } from "./publication.tsx";
+import { TargetCard } from "./target-card.tsx";
 
 type Loaded = { post: PostView; versions: PostVersionView[]; publication: PublicationView | null; restricted: string[] };
 
@@ -98,6 +99,7 @@ function Editor({ post, versions, publication, restricted, name, timeZone, reloa
               </div>
             )}
           </Card>
+          {!locked && !changed && <TargetCard post={post} onDone={reload} />}
           <NextStep post={post} publication={publication} timeZone={timeZone} changed={changed} busy={busy} send={send} click={click} />
           {!locked && (
             <>
@@ -169,12 +171,16 @@ function NextStep({ post, publication, timeZone, changed, busy, send, click }: N
           {post.provider === "mock" && (
             <Alert kind="info">Mock: this post will be simulated. Nothing is sent to LinkedIn.</Alert>
           )}
+          {post.provider === "official" && (
+            <Alert kind="info">Real post: this goes to your LinkedIn account, visible to your connections.</Alert>
+          )}
           <Button
             variant="secondary"
             className="self-start"
             busy={busy}
             onClick={() => {
-              if (!window.confirm("Approve this text and publish it now?")) return;
+              const place = post.provider === "official" ? "on your real LinkedIn account" : "as a simulation";
+              if (!window.confirm(`Approve this post and publish it now ${place}?`)) return;
               void click("/approve", "POST", { contentHash: post.contentHash, localTime: null });
             }}
           >

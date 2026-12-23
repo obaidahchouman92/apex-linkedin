@@ -93,7 +93,7 @@ stateDiagram-v2
 - **The attempt is saved before the call,** so a crash always leaves a trace.
 - **One approval can lead to one publication only.** The database enforces this with a unique key.
 - **Redis carries IDs, not decisions.** Queueing the same post many times is harmless.
-- **The demo account can only use the mock.** Real publishing is off until milestone 5.
+- **The demo account can only use the mock.** See milestone 5.
 - **The API watches the worker,** because a stopped worker cannot report itself. The worker reports only after a successful round, so a stuck worker is noticed too.
 - **Alerts have no post text or names,** and at most 10 go out each hour, then one summary.
 
@@ -124,3 +124,33 @@ stateDiagram-v2
 **For the demo:** `npm run dev` uses fixed sample answers and says so on the page. `npm run dev:live-ai` uses the key in `.env` and costs money.
 
 **How we know the tests work:** we broke ten rules one at a time in a copy of the code. Nine were caught at once. The tenth, the check of redirects to plain IP addresses, needed one more test, which we added.
+
+## Milestone 5: LinkedIn connection and real publishing
+
+**What was built:** Connect LinkedIn, encrypted access, and real publishing of text, images and carousels. Real publishing is off by default.
+
+**How connecting works**
+1. The server makes a random value, the state, and saves only its hash with the user and session.
+2. The user agrees on LinkedIn's own page. We never see the LinkedIn password.
+3. LinkedIn sends the browser back with a code. The server checks the state and deletes it in one step, so it works once, for the same user in the same session.
+4. The server exchanges the code for a token and encrypts it at once. See `packages/integrations/src/linkedin-connector.ts` and `token-box.ts`.
+
+**What must be true before a real post goes out**
+
+| Check | Where |
+|---|---|
+| The switch is on and the user is on the list | API when choosing, worker before sending |
+| It is not the demo account | API, worker and database |
+| A person approved this exact text, file and account | Worker, just before sending |
+| The stored file still has the approved fingerprint | Publisher |
+| The connected account is the approved one | Publisher |
+
+**Why it is built this way**
+- **The database never holds a readable token.** The key is only in the service settings. Each token is tied to its user, so copying it to another user's row does not work.
+- **Only one package can open a token,** right before the request. The browser, the logs and the AI never get it.
+- **The LinkedIn account is part of the approval.** Switching from the simulation to LinkedIn, or to another account, needs a new approval.
+- **An upload error can be repeated, a post error often cannot.** Before the last request no post exists. After it, we may not know, so we ask a person.
+- **The token goes only to LinkedIn.** We check the upload address that LinkedIn returns, and refuse redirects.
+- **Posts are visible to connections only,** which limits the damage of a mistake in a test phase.
+
+**How we know the tests work:** we broke 15 rules one at a time in a copy of the code. A test failed each time.

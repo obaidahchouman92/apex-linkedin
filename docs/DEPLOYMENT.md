@@ -39,11 +39,17 @@ Create three services from the same GitHub repository. Leave **Root Directory** 
 | `OPENROUTER_API_KEY` | – | key with a credit limit | – |
 | `AI_DAILY_CAP_USER_USD` | – | optional, `2` if empty | – |
 | `AI_DAILY_CAP_APP_USD` | – | optional, `5` if empty | – |
-| `BUCKET_ENDPOINT` | – | `${{Bucket.ENDPOINT}}` | – |
-| `BUCKET_REGION` | – | `${{Bucket.REGION}}` | – |
-| `BUCKET_NAME` | – | `${{Bucket.BUCKET}}` | – |
-| `BUCKET_ACCESS_KEY_ID` | – | `${{Bucket.ACCESS_KEY_ID}}` | – |
-| `BUCKET_SECRET_ACCESS_KEY` | – | `${{Bucket.SECRET_ACCESS_KEY}}` | – |
+| `BUCKET_ENDPOINT` | – | `${{Bucket.ENDPOINT}}` | same as api, for real publishing |
+| `BUCKET_REGION` | – | `${{Bucket.REGION}}` | same as api, for real publishing |
+| `BUCKET_NAME` | – | `${{Bucket.BUCKET}}` | same as api, for real publishing |
+| `BUCKET_ACCESS_KEY_ID` | – | `${{Bucket.ACCESS_KEY_ID}}` | same as api, for real publishing |
+| `BUCKET_SECRET_ACCESS_KEY` | – | `${{Bucket.SECRET_ACCESS_KEY}}` | same as api, for real publishing |
+| `LINKEDIN_CLIENT_ID` | – | optional, from the LinkedIn app | – |
+| `LINKEDIN_CLIENT_SECRET` | – | optional, from the LinkedIn app | – |
+| `LINKEDIN_TOKEN_KEY` | – | generated, see below | `${{api.LINKEDIN_TOKEN_KEY}}` |
+| `LINKEDIN_TOKEN_KEY_VERSION` | – | optional, `1` if empty | same as api |
+| `LINKEDIN_PUBLISHING_ENABLED` | – | optional, `false` if empty | `${{api.LINKEDIN_PUBLISHING_ENABLED}}` |
+| `LINKEDIN_PUBLISH_ALLOWLIST` | – | app account emails, separated by commas | `${{api.LINKEDIN_PUBLISH_ALLOWLIST}}` |
 
 For the files, choose **Create**, then **Bucket**, once in each environment. Use a separate bucket and a separate OpenRouter key for development and production.
 
@@ -61,7 +67,18 @@ node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64
 - Changing `AUTH_SECRET` signs everyone out and makes stored 2FA secrets unreadable.
 - Changing `RECOVERY_CODE_KEY` makes every existing recovery code invalid.
 
+- Changing `LINKEDIN_TOKEN_KEY` makes stored LinkedIn connections unreadable, so users connect again. Raise `LINKEDIN_TOKEN_KEY_VERSION` by one at the same time.
+
 The API and the worker do not start until all of their variables are set. The log names a missing variable but never shows a value.
+
+## LinkedIn
+
+1. Open the app on the [LinkedIn developer site](https://www.linkedin.com/developers/apps), then **Auth**.
+2. Under **Authorized redirect URLs**, add `https://<web domain>/api/linkedin/callback`. It must match exactly.
+3. Set the LinkedIn variables above. Set the `api` variables first, because the worker refers to them.
+4. Connecting an account works without `LINKEDIN_PUBLISHING_ENABLED`. Real posts need that switch **and** the user's email in the list.
+
+To stop all real publishing at once, set `LINKEDIN_PUBLISHING_ENABLED` to `false`.
 
 ## Check
 

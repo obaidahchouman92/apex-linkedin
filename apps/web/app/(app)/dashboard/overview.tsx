@@ -1,6 +1,6 @@
 "use client";
 
-import type { PostView } from "@apex/shared";
+import type { LinkedInView, PostView } from "@apex/shared";
 import Link from "next/link";
 import { Alert, buttonLink, Card, Empty, Loading } from "../../../components/ui.tsx";
 import { useApi } from "../../../lib/use-api.ts";
@@ -10,11 +10,29 @@ type List = { posts: PostView[]; total: number };
 export function Overview() {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <ConnectionWarning />
       <StatusCard title="Waiting for your approval" status="pending_approval" empty="Nothing is waiting for you." />
       <StatusCard title="Scheduled" status="scheduled" empty="Nothing is scheduled yet." />
       <Link href="/posts/new" className={`${buttonLink} justify-self-start`}>
         Write a post
       </Link>
+    </div>
+  );
+}
+
+/** Early enough to connect again before planned posts fail. */
+function ConnectionWarning() {
+  const { data } = useApi<LinkedInView>("linkedin");
+  const status = data?.connection?.status;
+  if (!status || status === "active") return null;
+  return (
+    <div className="lg:col-span-2">
+      <Alert kind={status === "expired" ? "error" : "info"}>
+        {status === "expired" ? "Your LinkedIn connection no longer works. " : "Your LinkedIn connection ends within a week. "}
+        <Link href="/linkedin" className="underline underline-offset-2">
+          Connect again
+        </Link>
+      </Alert>
     </div>
   );
 }

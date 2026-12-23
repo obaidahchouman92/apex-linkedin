@@ -3,7 +3,11 @@
 Updated at each milestone.
 
 - **Posts can go out up to about 30 seconds late,** because the worker checks the schedule every 30 seconds.
-- **Publishing uses the mock.** Real publishing comes with milestone 5.
+- **Real publishing is limited on purpose.** It is off by default and works only for listed accounts. Posts are visible to connections only, not to everyone.
+- **A LinkedIn connection lasts about 60 days.** LinkedIn gives automatic renewal only to selected partners. The app warns a week before the end, but does not send an email about it.
+- **Mentions are posted as plain text.** Hashtags work.
+- **We cannot see whether LinkedIn has finished processing a file.** If it refuses a post for that reason, the post fails and the user can try again.
+- **Disconnecting deletes our copy of the access.** The user removes the app on LinkedIn's side themselves.
 - **Alerts need the API and the email service.** If either is down, no email is sent. Railway's own deployment notifications are a second signal.
 - **An alert email can arrive twice** if two workers run at the same moment, for example during a deployment.
 - **A post that fails again after a retry does not send a second alert.** The app still shows it as failed.

@@ -8,6 +8,7 @@ import { base32 } from "@better-auth/utils/base32";
 import { createOTP } from "@better-auth/utils/otp";
 import { eq } from "drizzle-orm";
 import { buildApp } from "./app.ts";
+import type { LinkedInDeps } from "./routes/linkedin.ts";
 
 export const APP_URL = "https://app.test";
 export const PASSWORD = "correct horse battery";
@@ -18,6 +19,7 @@ type TestOptions = {
   provider?: AiProvider;
   caps?: { userUsd: number; appUsd: number };
   fetchPage?: PageFetcher;
+  linkedIn?: LinkedInDeps;
 };
 
 /** A 1 by 1 pixel PNG. */
@@ -60,7 +62,7 @@ export async function startTestApp(options: TestOptions = {}) {
     caps: options.caps ?? { userUsd: 2, appUsd: 5 },
   });
   const fetchPage = options.fetchPage ?? createPageFetcher();
-  const app = await buildApp({ logger, db, auth, ai, storage, fetchPage, appUrl: APP_URL, checks: {} });
+  const app = await buildApp({ logger, db, auth, ai, storage, fetchPage, linkedIn: options.linkedIn ?? {}, appUrl: APP_URL, checks: {} });
 
   /** One browser with its own cookies. */
   function browser(ip = "203.0.113.1") {

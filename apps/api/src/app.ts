@@ -13,6 +13,7 @@ import { accountRoutes } from "./routes/account.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { aiRoutes } from "./routes/ai.ts";
 import { brandRoutes } from "./routes/brand.ts";
+import { type LinkedInDeps, linkedInRoutes } from "./routes/linkedin.ts";
 import { mediaRoutes } from "./routes/media.ts";
 import { postRoutes } from "./routes/posts.ts";
 import { sourceRoutes } from "./routes/sources.ts";
@@ -27,6 +28,8 @@ export type AppDeps = {
   ai: Ai;
   storage: FileStorage;
   fetchPage: PageFetcher;
+  /** Empty means that LinkedIn is not set up and real publishing is off. */
+  linkedIn?: LinkedInDeps;
   /** Without Redis, request counts stay in memory. Laptop and tests only. */
   redis?: Redis;
 };
@@ -52,7 +55,7 @@ function withTimeout(check: Promise<void>): Promise<void> {
   return Promise.race([check, timeout]).finally(() => clearTimeout(timer));
 }
 
-export async function buildApp({ logger, checks, db, auth, appUrl, ai, storage, fetchPage, redis }: AppDeps) {
+export async function buildApp({ logger, checks, db, auth, appUrl, ai, storage, fetchPage, linkedIn = {}, redis }: AppDeps) {
   const app = Fastify({
     loggerInstance: logger as FastifyBaseLogger,
     bodyLimit: 1_048_576,
@@ -126,6 +129,7 @@ export async function buildApp({ logger, checks, db, auth, appUrl, ai, storage, 
     accountRoutes(api);
     brandRoutes(api);
     postRoutes(api, storage);
+    linkedInRoutes(api, linkedIn);
     aiRoutes(api, ai);
     sourceRoutes(api, { ai, fetchPage });
     mediaRoutes(api, { ai, storage });

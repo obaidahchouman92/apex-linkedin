@@ -1,6 +1,7 @@
 import { and, desc, eq, gt, ne } from "drizzle-orm";
 import type { Db } from "./client.ts";
 import { contentScope } from "./content-scope.ts";
+import { linkedInScope } from "./linkedin-scope.ts";
 import { auditEvent, session, user } from "./schema.ts";
 
 /**
@@ -20,6 +21,7 @@ function createScope(db: Db, userId: string) {
   return {
     userId,
     ...contentScope(db, userId),
+    linkedIn: linkedInScope(db, userId),
 
     account: {
       timeZone: async () => {

@@ -3,6 +3,8 @@ import { and, asc, count, desc, eq, gt, inArray, isNull, lt, lte, sql } from "dr
 import type { Db } from "./client.ts";
 import { type AlertKind, alertLog, post, publication, user } from "./schema.ts";
 
+type PostOwner = { userId: string; isDemo: boolean; email: string; emailVerified: boolean; provider: PostProvider };
+
 /**
  * Queries that are not tied to one signed-in user. Only the worker and the monitor use them.
  * They return IDs and counts, never content. Content is then read through `userScope` for the owner.
@@ -34,9 +36,9 @@ export const system = {
   },
 
   /** The owner comes from the database, never from the job. */
-  postOwner: async (db: Db, postId: string): Promise<{ userId: string; isDemo: boolean; provider: PostProvider } | null> => {
+  postOwner: async (db: Db, postId: string): Promise<PostOwner | null> => {
     const [row] = await db
-      .select({ userId: post.userId, isDemo: user.isDemo, provider: post.provider })
+      .select({ userId: post.userId, isDemo: user.isDemo, email: user.email, emailVerified: user.emailVerified, provider: post.provider })
       .from(post)
       .innerJoin(user, eq(user.id, post.userId))
       .where(eq(post.id, postId));

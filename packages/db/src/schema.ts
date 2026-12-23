@@ -303,6 +303,40 @@ export const aiUsage = pgTable(
 
 // --- Publishing ---
 
+/**
+ * The LinkedIn account of one user. The token is encrypted, and the key is not in the database.
+ * The migration also adds triggers: a demo account can have no connection and no official post or publication.
+ */
+export const linkedinConnection = pgTable("linkedin_connection", {
+  /** New for every connection, so a late answer about an old token cannot affect a new one. */
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: userId().unique(),
+  memberId: text("member_id").notNull(),
+  memberName: text("member_name").notNull(),
+  scopes: text("scopes").notNull(),
+  tokenCiphertext: text("token_ciphertext").notNull(),
+  tokenNonce: text("token_nonce").notNull(),
+  tokenKeyVersion: integer("token_key_version").notNull(),
+  expiresAt: time("expires_at").notNull(),
+  /** LinkedIn refused the token, so the user must connect again. */
+  invalid: boolean("invalid").notNull().default(false),
+  connectedAt: time("connected_at").notNull().defaultNow(),
+});
+
+/** A LinkedIn sign-in that has started. Used once, by the same session. Holds a hash, never the value itself. */
+export const oauthState = pgTable(
+  "oauth_state",
+  {
+    stateHash: text("state_hash").primaryKey(),
+    userId: userId(),
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => session.id, { onDelete: "cascade" }),
+    expiresAt: time("expires_at").notNull(),
+  },
+  (t) => [index("oauth_state_session_idx").on(t.sessionId)],
+);
+
 /** The sending of one approved post. */
 export const publication = pgTable(
   "publication",

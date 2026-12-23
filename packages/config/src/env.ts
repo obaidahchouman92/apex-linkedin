@@ -47,8 +47,47 @@ const auth = {
   RECOVERY_CODE_KEY: z.string().min(32),
 };
 
-export const apiSchema = z.object({ ...base, ...data, ...email, ...auth, ...ai, ...bucket });
-export const workerSchema = z.object({ ...base, ...data, ...email });
+/** Everything is optional, and real publishing is off unless somebody switches it on. */
+const linkedIn = {
+  LINKEDIN_PUBLISHING_ENABLED: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
+  /** Email addresses of the app accounts that may publish for real, separated by commas. */
+  LINKEDIN_PUBLISH_ALLOWLIST: z
+    .string()
+    .default("")
+    .transform((value) => value.split(",").map((entry) => entry.trim().toLowerCase()).filter(Boolean)),
+  /** 32 random bytes, written in base64url. */
+  LINKEDIN_TOKEN_KEY: z.base64url().refine((value) => Buffer.from(value, "base64url").length === 32).optional(),
+  /** Goes up when the key is replaced. Users then connect again. */
+  LINKEDIN_TOKEN_KEY_VERSION: z.coerce.number().int().min(1).default(1),
+};
+const linkedInApp = {
+  LINKEDIN_CLIENT_ID: z.string().min(5).optional(),
+  LINKEDIN_CLIENT_SECRET: z.string().min(10).optional(),
+};
+
+/** Half a configuration must not start. */
+function requireAll(env: Record<string, unknown>, names: string[], context: z.RefinementCtx) {
+  for (const name of names) {
+    const value = env[name];
+    if (value === undefined || (Array.isArray(value) && value.length === 0)) context.addIssue({ code: "custom", path: [name] });
+  }
+}
+const CONNECT_SETTINGS = ["LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET", "LINKEDIN_TOKEN_KEY"];
+
+export const apiSchema = z
+  .object({ ...base, ...data, ...email, ...auth, ...ai, ...bucket, ...linkedIn, ...linkedInApp })
+  .superRefine((env, context) => {
+    const started = env.LINKEDIN_CLIENT_ID !== undefined || env.LINKEDIN_CLIENT_SECRET !== undefined;
+    if (started || env.LINKEDIN_PUBLISHING_ENABLED) requireAll(env, CONNECT_SETTINGS, context);
+    if (env.LINKEDIN_PUBLISHING_ENABLED) requireAll(env, ["LINKEDIN_PUBLISH_ALLOWLIST"], context);
+  });
+/** The worker needs the token key and the files only for real publishing. */
+export const workerSchema = z
+  .object({ ...base, ...data, ...email, ...z.object(bucket).partial().shape, ...linkedIn })
+  .superRefine((env, context) => {
+    if (!env.LINKEDIN_PUBLISHING_ENABLED) return;
+    requireAll(env, ["LINKEDIN_TOKEN_KEY", "LINKEDIN_PUBLISH_ALLOWLIST", ...Object.keys(bucket)], context);
+  });
 export const migrateSchema = z.object({ DATABASE_URL: data.DATABASE_URL });
 
 /** Lists only variable names. Values must never appear in an error or a log. */

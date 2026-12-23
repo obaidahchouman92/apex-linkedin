@@ -15,6 +15,7 @@ const NAV = [
   { href: "/calendar", label: "Calendar" },
   { href: "/brand", label: "Brand profile" },
   { href: "/knowledge", label: "Knowledge base" },
+  { href: "/linkedin", label: "LinkedIn" },
   { href: "/security", label: "Security" },
 ];
 

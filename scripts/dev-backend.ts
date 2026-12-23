@@ -7,7 +7,7 @@ import { createLogger } from "@apex/config";
 import { publishDuePost } from "@apex/core";
 import { pingDb } from "@apex/db";
 import { openLocalDb } from "@apex/db/local";
-import { createPageFetcher, type EmailSender, folderStorage, mockLinkedIn, runHeavy } from "@apex/integrations";
+import { createPageFetcher, type EmailSender, folderStorage, type LinkedInConnector, mockLinkedIn, runHeavy } from "@apex/integrations";
 import { buildApp } from "../apps/api/src/app.ts";
 import { startWorkerMonitor } from "../apps/api/src/worker-monitor.ts";
 import { HEARTBEAT_MS, startHeartbeat } from "../apps/worker/src/heartbeat.ts";
@@ -69,7 +69,19 @@ const ai = createAi({
 });
 const files = { ai, storage: folderStorage(".local/files"), fetchPage: createPageFetcher() };
 
-const app = await buildApp({ logger, db, auth, ...files, appUrl: APP_URL, checks: { database: () => pingDb(db) } });
+// Connects a made-up member without leaving the laptop. Real publishing stays off here.
+const connector: LinkedInConnector = {
+  authorizeUrl: (state) => `${APP_URL}/api/linkedin/callback?code=sample&state=${state}`,
+  connect: async () => ({
+    memberId: "sample",
+    memberName: "Sample member (Mock)",
+    scopes: "",
+    expiresAt: new Date(Date.now() + 60 * 86_400_000),
+    token: { ciphertext: "none", nonce: "none", keyVersion: 1 },
+  }),
+};
+
+const app = await buildApp({ logger, db, auth, ...files, linkedIn: { connector }, appUrl: APP_URL, checks: { database: () => pingDb(db) } });
 await app.listen({ host: "127.0.0.1", port: 4000 });
 
 async function shutdown() {

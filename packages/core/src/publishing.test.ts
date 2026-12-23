@@ -109,11 +109,12 @@ describe("sending", () => {
     expect(calls).toHaveLength(0);
   });
 
-  it("refuses real publishing when it is turned off, and always for the demo account", async () => {
+  // The demo account is covered in real-publishing.test.ts. The database already refuses such a post.
+  it("refuses real publishing when it is turned off, with and without an official publisher", async () => {
     const official = fake();
     for (const [user, publishers] of [
       [scope, { mock: mockLinkedIn() }],
-      [await addUser(handle.db, true), { mock: mockLinkedIn(), official: official.publisher }],
+      [await addUser(handle.db), { mock: mockLinkedIn(), official: official.publisher }],
     ] as const) {
       const post = await approvedPost(user, "Real?", clock);
       await handle.db.update(schema.post).set({ provider: "official" }).where(eq(schema.post.id, post.id));

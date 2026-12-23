@@ -52,6 +52,35 @@ describe("loadConfig", () => {
   });
 });
 
+describe("LinkedIn settings", () => {
+  const key = Buffer.alloc(32, 251).toString("base64url");
+  const linkedIn = { ...valid, LINKEDIN_CLIENT_ID: "client-id", LINKEDIN_CLIENT_SECRET: "test-client-secret", LINKEDIN_TOKEN_KEY: key };
+  const on = { ...linkedIn, LINKEDIN_PUBLISHING_ENABLED: "true", LINKEDIN_PUBLISH_ALLOWLIST: " Owner@Example.com, b@example.com" };
+
+  it("keeps real publishing off unless it is switched on", () => {
+    for (const schema of [apiSchema, workerSchema]) {
+      expect(loadConfig(schema, valid)).toMatchObject({ LINKEDIN_PUBLISHING_ENABLED: false, LINKEDIN_PUBLISH_ALLOWLIST: [] });
+      expect(loadConfig(schema, on)).toMatchObject({
+        LINKEDIN_PUBLISHING_ENABLED: true,
+        LINKEDIN_PUBLISH_ALLOWLIST: ["owner@example.com", "b@example.com"],
+      });
+      expect(() => loadConfig(schema, { ...on, LINKEDIN_PUBLISHING_ENABLED: "yes" })).toThrow(/LINKEDIN_PUBLISHING_ENABLED/);
+    }
+  });
+
+  it("refuses to start with half of the settings", () => {
+    expect(() => loadConfig(apiSchema, { ...valid, LINKEDIN_CLIENT_ID: "client-id" })).toThrow(/LINKEDIN_CLIENT_SECRET.*LINKEDIN_TOKEN_KEY/);
+    expect(() => loadConfig(workerSchema, { ...on, LINKEDIN_PUBLISH_ALLOWLIST: "" })).toThrow(/LINKEDIN_PUBLISH_ALLOWLIST/);
+    expect(() => loadConfig(workerSchema, { ...on, LINKEDIN_TOKEN_KEY: "" })).toThrow(/LINKEDIN_TOKEN_KEY/);
+    expect(() => loadConfig(workerSchema, { ...on, BUCKET_NAME: "" })).toThrow(/BUCKET_NAME/);
+    expect(() => loadConfig(apiSchema, { ...linkedIn, LINKEDIN_TOKEN_KEY: "dG9vIHNob3J0" })).toThrow(/LINKEDIN_TOKEN_KEY/);
+  });
+
+  it("does not give the worker the client secret", () => {
+    expect(loadConfig(workerSchema, on)).not.toHaveProperty("LINKEDIN_CLIENT_SECRET");
+  });
+});
+
 describe("log redaction", () => {
   function capture(write: (log: ReturnType<typeof createLogger>) => void) {
     let output = "";

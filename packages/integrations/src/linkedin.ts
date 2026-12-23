@@ -1,10 +1,25 @@
-import type { PublishErrorCode } from "@apex/shared";
+import type { MediaKind, PublishErrorCode } from "@apex/shared";
+import type { SealedToken } from "./token-box.ts";
+
+export type PublishMedia = { kind: MediaKind; mimeType: string; sha256: string; storageKey: string; altText: string };
+export type PublishConnection = {
+  memberId: string;
+  expiresAt: Date;
+  /** LinkedIn refused this token before. */
+  invalid: boolean;
+  /** Only the official publisher can open it. */
+  token: SealedToken;
+};
 
 export type PublishInput = {
   /** Our own reference for this publication. */
   publicationId: string;
+  /** The verified owner of the post. */
+  userId: string;
   body: string;
   targetAccount: string;
+  media: PublishMedia | null;
+  connection: PublishConnection | null;
   signal: AbortSignal;
 };
 
@@ -21,3 +36,6 @@ export type PublishResult =
 export interface LinkedInPublisher {
   publish(input: PublishInput): Promise<PublishResult>;
 }
+
+/** How we name a LinkedIn member. It is part of what the user approves. */
+export const memberUrn = (memberId: string) => `urn:li:person:${memberId}`;

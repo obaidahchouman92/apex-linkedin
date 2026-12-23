@@ -1,6 +1,7 @@
 import type { Media, Post, UserScope } from "@apex/db";
-import type { PostStatus } from "@apex/shared";
+import type { PostProvider, PostStatus } from "@apex/shared";
 import { contentHash } from "./content-hash.ts";
+import { checkConnection, connectedTarget } from "./linkedin.ts";
 import { RuleError } from "./rule-error.ts";
 import { toInstant } from "./time.ts";
 
@@ -128,6 +129,37 @@ export function setPostMedia(
   });
 }
 
+/** Chooses between the practice mode and the user's own LinkedIn account. This cancels the approval. */
+export function setPostTarget(scope: UserScope, id: string, revision: number, provider: PostProvider, now = new Date()): Promise<Post> {
+  return change(scope, id, EDITABLE, NOT_EDITABLE, async (tx, post) => {
+    sameRevision(post, revision);
+    await refuseUnresolved(tx, id);
+    const targetAccount = provider === "official" ? await connectedTarget(tx, now) : "mock";
+    if (post.provider === provider && post.targetAccount === targetAccount) return post;
+    await revokeApproval(tx, id);
+    const status = statusAfterEdit(post.status, "manual");
+    return (await tx.posts.update(id, { provider, targetAccount, status, scheduledAt: null }))!;
+  });
+}
+
+/** Deletes the stored token. Posts that were going to LinkedIn go back to practice mode and need a new approval. */
+export function disconnectLinkedIn(scope: UserScope): Promise<boolean> {
+  return scope.transaction(async (tx) => {
+    if (!(await tx.linkedIn.remove())) return false;
+    for (const id of await tx.posts.officialIds()) {
+      const post = await tx.posts.lock(id);
+      // A post that failed or is being sent keeps its history.
+      if (!post || !["draft", "pending_approval", "scheduled"].includes(post.status)) continue;
+      if ((await tx.publications.latest(id))?.state === "sending") continue;
+      await revokeApproval(tx, id);
+      const status = statusAfterEdit(post.status, "manual");
+      await tx.posts.update(id, { provider: "mock", targetAccount: "mock", status, scheduledAt: null });
+    }
+    await tx.audit.record("linkedin_disconnected");
+    return true;
+  });
+}
+
 export function submitPost(scope: UserScope, id: string, revision: number): Promise<Post> {
   return change(scope, id, ["draft"], "Only a draft can be sent for approval.", async (tx, post) => {
     sameRevision(post, revision);
@@ -149,6 +181,7 @@ export function approvePost(
       throw new RuleError("conflict", "This post changed since you opened it. Review the latest version, then approve it.");
     }
     const scheduledAt = input.localTime ? futureTime(input.localTime, await tx.account.timeZone(), now) : now;
+    await checkConnection(tx, post, scheduledAt, now);
     await revokeApproval(tx, id);
     await tx.approvals.grant("post", id, hash);
     await tx.audit.record("post_approved");
@@ -166,8 +199,9 @@ export function rejectPost(scope: UserScope, id: string, reason: string): Promis
 
 /** A new time does not change the content, so the approval stays valid. */
 export function reschedulePost(scope: UserScope, id: string, localTime: string, now = new Date()): Promise<Post> {
-  return change(scope, id, ["scheduled"], "Only a scheduled post can be moved.", async (tx) => {
+  return change(scope, id, ["scheduled"], "Only a scheduled post can be moved.", async (tx, post) => {
     const scheduledAt = futureTime(localTime, await tx.account.timeZone(), now);
+    await checkConnection(tx, post, scheduledAt, now);
     return (await tx.posts.update(id, { scheduledAt }))!;
   });
 }
@@ -198,6 +232,7 @@ export function retryPost(scope: UserScope, id: string, now = new Date()): Promi
     if (!publication || approval.contentHash !== postHash(post)) {
       throw new RuleError("conflict", "This post needs a new approval first.");
     }
+    await checkConnection(tx, post, now, now);
     await tx.publications.update(publication.id, { state: "pending", tries: 0, nextAttemptAt: now });
     await tx.audit.record("post_retry_requested");
     return (await tx.posts.update(id, { status: "scheduled", scheduledAt: now }))!;

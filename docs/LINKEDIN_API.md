@@ -22,11 +22,29 @@ Checked against official LinkedIn documentation on 22 December 2026. One live te
 - [Visibility](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/post-api-schema?view=li-lms-2026-11) can be `CONNECTIONS`, `PUBLIC`, `LOGGED_IN` or `CONTAINER`.
 - [Documents](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/documents-api?view=li-lms-2026-11): PDF, PPT, PPTX, DOC or DOCX, up to 100 MB and 300 pages.
 - [Images](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/images-api?view=li-lms-2026-11): JPG, PNG or GIF, under 36,152,320 pixels.
+- Upload first, then post: `POST /rest/images?action=initializeUpload` or `/rest/documents?action=initializeUpload`, then send the file to the returned address, then use the returned ID in `content.media`.
+- We cannot ask whether LinkedIn has finished processing a file. Reading images needs more than `w_member_social`, and the documentation does not say that we must wait.
+- [Text format](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/little-text-format?view=li-lms-2026-11): the characters `| { } @ [ ] ( ) < > # \ * _ ~` need a backslash. We keep the `#` that starts a hashtag, and escape the rest. Mentions are therefore plain text.
 - Version `202601` is retired on 15 January 2027. We use `202611`, confirmed by the live post.
 
 ## Access tokens
 
 - [Tokens last 60 days](https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow). Programmatic refresh is limited to selected partners, so the app must ask the user to reconnect.
+- The documentation names no way to revoke a token from our side. **Disconnect** deletes our copy, and the page tells the user how to remove the app on LinkedIn.
+- LinkedIn's answer lists the granted permissions. Without `w_member_social`, we refuse the connection.
+
+## How we read LinkedIn's answers
+
+| Answer to the post request | Meaning for us |
+|---|---|
+| `201` | Published |
+| `429` | Wait, at least as long as `Retry-After` says, then try again. The documentation does not promise that header |
+| `401` | The user must connect again |
+| `403`, `426` | The app is not allowed to post |
+| Other `4xx` | Content refused |
+| `408`, `409`, `5xx`, no answer | Unknown. Never sent again without the user's check |
+
+An error during the file upload is safe to repeat, because no post exists yet.
 
 ## Where the documentation conflicts or is silent
 

@@ -99,6 +99,6 @@ Each integration sits behind an interface in `packages/integrations` or `package
 
 ## Monitoring
 
-- `/health` says only `ok` or `unavailable`.
+- `/health` says only `ok` or `unavailable`. Visitors share one answer for 5 seconds, so it cannot be used to overload the database.
 - Logs are structured, with secrets removed.
 - The worker reports every 30 seconds. The API emails the operator when it goes silent.

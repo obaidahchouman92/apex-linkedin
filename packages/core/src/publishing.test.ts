@@ -252,6 +252,16 @@ describe("unknown outcomes", () => {
 });
 
 describe("changes while publishing", () => {
+  it("does not delete a post with an unknown outcome before the user has checked LinkedIn", async () => {
+    const post = await approvedPost(scope, "Maybe sent", clock);
+    await publish(fake(unknown).publisher, post.id);
+    await expect(deletePost(scope, post.id)).rejects.toThrow("Check there first");
+    expect(await state(post.id)).toEqual({ post: "failed", publication: "unknown" });
+    await resolveUnknown(scope, post.id, false, clock);
+    await deletePost(scope, post.id);
+    expect(await scope.posts.get(post.id)).toBeNull();
+  });
+
   it("does not allow changes to a post that is being sent", async () => {
     const post = await approvedPost(scope, "Hands off", clock);
     const refusals: string[] = [];

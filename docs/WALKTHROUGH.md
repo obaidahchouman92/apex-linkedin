@@ -90,7 +90,7 @@ Use your own test account for steps 1 to 4, then the demo account.
 - **Better Auth does the standard parts.** We added what it lacks in `packages/auth/src/security-plugin.ts`. Only the endpoints we use are reachable. See `apps/api/src/routes/auth.ts`.
 - **A 2FA code works once.** Each accepted code step is a row with a unique key. If two requests use the same code together, the database accepts only one.
 - **Recovery codes are stored as keyed hashes.** Someone who copies the database cannot use them.
-- **Turning off 2FA needs the password and a code**, so an open laptop is not enough.
+- **Turning off 2FA and getting new recovery codes need the password and a code**, so an open laptop and a known password are not enough. A stress test found that new recovery codes needed only the password, and we fixed it.
 - **Links put the token after `#`.** Browsers do not send that part to servers, so it stays out of logs. A button confirms the email, so scanners that open links do not use it up.
 - **Same answer for known and unknown emails**, so nobody can find out who has an account.
 - **Limits count the account and the address together.** An attacker is blocked, but the real user can still sign in from elsewhere.

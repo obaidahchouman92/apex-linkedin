@@ -158,13 +158,17 @@ describe("two-factor authentication", () => {
     expect(await signIn(JSON.parse(await stored())[0])).toBe(401);
   });
 
-  it("replaces all recovery codes after the password is confirmed", async () => {
+  it("needs the password and a valid code to replace the recovery codes", async () => {
     const email = "regen@example.com";
     const owner = await t.signedInUser(email);
     const { code, recoveryCodes } = await t.enableTwoFactor(owner);
     await owner.auth("two-factor/verify-totp", { code: await code() });
-    expect((await owner.auth("two-factor/generate-backup-codes", { password: "wrong password 1" })).statusCode).toBe(400);
-    const fresh = (await owner.auth("two-factor/generate-backup-codes", { password: PASSWORD })).json().backupCodes;
+    const replace = (body: object) => owner.auth("two-factor/generate-backup-codes", body);
+    // Otherwise the password alone would give a new code, and that code could turn 2FA off.
+    expect((await replace({ password: PASSWORD })).statusCode).toBe(401);
+    expect((await replace({ password: PASSWORD, code: "000000" })).statusCode).toBe(401);
+    expect((await replace({ password: "wrong password 1", code: recoveryCodes[1] })).statusCode).toBe(400);
+    const fresh = (await replace({ password: PASSWORD, code: recoveryCodes[1] })).json().backupCodes;
     const client = t.browser();
     await client.auth("sign-in/email", { email, password: PASSWORD });
     expect((await client.auth("two-factor/verify-backup-code", { code: recoveryCodes[0] })).statusCode).toBe(401);

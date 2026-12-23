@@ -216,6 +216,7 @@ export function unschedulePost(scope: UserScope, id: string): Promise<Post> {
 /** Returns the attached file, so the caller can delete it from storage. */
 export function deletePost(scope: UserScope, id: string): Promise<Media | null> {
   return change(scope, id, EDITABLE, "A published post stays in your history.", async (tx, post) => {
+    await refuseUnresolved(tx, id);
     await revokeApproval(tx, id);
     if (post.media) await tx.media.remove(post.media.id);
     await tx.posts.remove(id);

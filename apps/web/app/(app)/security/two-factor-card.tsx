@@ -13,6 +13,7 @@ const passwordField = (
   <Field label="Your password" name="password" type="password" autoComplete="current-password" required />
 );
 const codeInput = { name: "code", autoComplete: "one-time-code", required: true } as const;
+const anyCodeField = <Field label="Authenticator or recovery code" {...codeInput} />;
 
 export function TwoFactorCard({ enabled, isDemo }: { enabled: boolean; isDemo: boolean }) {
   const router = useRouter();
@@ -111,8 +112,8 @@ export function TwoFactorCard({ enabled, isDemo }: { enabled: boolean; isDemo: b
       {action === "codes" && (
         <InlineForm
           submit="Replace my codes"
-          onSubmit={async ({ password }) => {
-            const result = await api<Setup>("auth/two-factor/generate-backup-codes", { body: { password } });
+          onSubmit={async ({ password, code }) => {
+            const result = await api<Setup>("auth/two-factor/generate-backup-codes", { body: { password, code } });
             if (!result.ok) return result.error;
             setCodes(result.data.backupCodes);
             setAction(undefined);
@@ -120,6 +121,7 @@ export function TwoFactorCard({ enabled, isDemo }: { enabled: boolean; isDemo: b
         >
           <Alert kind="info">Your old recovery codes will stop working.</Alert>
           {passwordField}
+          {anyCodeField}
         </InlineForm>
       )}
       {action === "disable" && (
@@ -134,7 +136,7 @@ export function TwoFactorCard({ enabled, isDemo }: { enabled: boolean; isDemo: b
           }}
         >
           {passwordField}
-          <Field label="Authenticator or recovery code" {...codeInput} />
+          {anyCodeField}
         </InlineForm>
       )}
     </Card>

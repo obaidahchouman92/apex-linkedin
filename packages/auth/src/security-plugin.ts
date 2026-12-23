@@ -184,8 +184,9 @@ export function securityPlugin({ db, limiter, recoveryCodeKey, delay }: Options)
           })),
         },
         {
-          // Turning 2FA off needs the password and a code, not only the password.
-          matcher: (ctx) => ctx.path === "/two-factor/disable",
+          // Both need the password and a code, not only the password. New recovery codes
+          // count too, because one of them could then turn 2FA off.
+          matcher: (ctx) => ctx.path === "/two-factor/disable" || ctx.path === "/two-factor/generate-backup-codes",
           handler: createAuthMiddleware(async (ctx) => {
             const current = await getSessionFromCtx(ctx);
             if (!current) return;

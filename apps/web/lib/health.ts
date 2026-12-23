@@ -10,3 +10,14 @@ export async function readHealth(apiUrl: string | undefined, fetcher: typeof fet
     return { status: "unavailable" };
   }
 }
+
+const REUSE_MS = 5_000;
+
+/** This page is public and has no sign-in. Visitors share one answer, so many requests cannot keep the database busy. */
+export function sharedHealth(read: () => Promise<PublicHealth>, now: () => number = Date.now): () => Promise<PublicHealth> {
+  let latest: { at: number; answer: Promise<PublicHealth> } | undefined;
+  return () => {
+    if (!latest || now() - latest.at >= REUSE_MS) latest = { at: now(), answer: read() };
+    return latest.answer;
+  };
+}

@@ -4,6 +4,7 @@ import { detectUpload, documentText } from "./files.ts";
 import { runHeavy } from "./heavy.ts";
 import { readableText } from "./html-text.ts";
 import { docxWith, pdfWith, zip } from "./test-files.ts";
+import { checkUnpackedSize } from "./zip-size.ts";
 
 describe("file types", () => {
   it("goes by content, not by name", async () => {
@@ -24,11 +25,35 @@ describe("documents", () => {
   it("reads PDF, DOCX and text files", async () => {
     expect(await documentText("pdf", await pdfWith("Revenue grew"))).toContain("Revenue grew");
     expect(await documentText("docx", docxWith("Client story"))).toBe("Client story");
+    expect(await documentText("docx", docxWith("Client story", { compress: true }))).toBe("Client story");
     expect(await documentText("text", Buffer.from("Plain\n\n\n\nnotes"))).toBe("Plain\n\nnotes");
   }, 20_000);
 
   it("refuses a small file that unpacks to a huge one", async () => {
-    await expect(documentText("docx", docxWith("bomb", 60 * 1024 * 1024))).rejects.toThrow("too large when unpacked");
+    await expect(documentText("docx", docxWith("bomb", { claimedSize: 60 * 1024 * 1024 }))).rejects.toThrow("too large when unpacked");
+  });
+  it("measures the real size, because a file can lie about it", async () => {
+    const huge = docxWith(" ".repeat(60 * 1024 * 1024), { compress: true, claimedSize: 1_000 });
+    expect(huge.length).toBeLessThan(100_000);
+    const start = performance.now();
+    await expect(documentText("docx", huge)).rejects.toThrow("too large when unpacked");
+    expect(performance.now() - start).toBeLessThan(10_000);
+    // Many parts that are small on their own count together.
+    const parts = Object.fromEntries([1, 2, 3].map((n) => [`${n}.xml`, "x".repeat(400)]));
+    expect(() => checkUnpackedSize(zip(parts, { compress: true, claimedSize: 1 }), 1_000)).toThrow("too large when unpacked");
+    expect(() => checkUnpackedSize(zip(parts, { compress: true }), 1_200)).not.toThrow();
+  }, 20_000);
+  it("refuses a DOCX whose file list could be read in two ways", () => {
+    const file = docxWith("x");
+    const change = (offset: number, value: number) => {
+      const copy = Buffer.from(file);
+      copy.writeUInt16LE(value, file.length - 22 + offset);
+      return copy;
+    };
+    expect(() => checkUnpackedSize(file)).not.toThrow();
+    for (const hostile of [Buffer.concat([Buffer.from("extra"), file]), change(4, 0xffff), change(8, 9), change(10, 0xffff), change(16, 0xffff), file.subarray(0, 100)]) {
+      expect(() => checkUnpackedSize(hostile)).toThrow("damaged");
+    }
   });
   it("refuses damaged and very long PDFs", async () => {
     await expect(documentText("pdf", Buffer.from("%PDF-1.7 broken"))).rejects.toThrow();

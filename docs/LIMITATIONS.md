@@ -25,6 +25,7 @@
 - **The assistant searches posts by words,** so it can miss a post about the same topic in other words.
 - **The demo account is shared.** Visitors see what others wrote until the next reset. It cannot change its password, use 2FA or connect LinkedIn.
 - **At most 40 single alert emails a day,** then only hourly summaries, because the free email plan allows 100 emails a day.
+- **A few heavy users can use up the daily AI budget of the whole app.** AI then stops for everyone until 00:00 UTC, and everything else keeps working.
 - **There is no storage limit per user.** Uploads are limited per minute.
 - **Users cannot delete their account or download their data** in the app.
 - **Backups are not set up** by this project.

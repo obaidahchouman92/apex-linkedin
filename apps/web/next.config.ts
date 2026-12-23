@@ -5,6 +5,7 @@ const root = path.resolve(import.meta.dirname, "../..");
 
 const config: NextConfig = {
   output: "standalone",
+  transpilePackages: ["@apex/shared"],
   outputFileTracingRoot: root,
   turbopack: { root },
   poweredByHeader: false,

@@ -1,4 +1,22 @@
-import { boolean, index, integer, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { type SQL, sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  customType,
+  foreignKey,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import type { KnowledgeType, PostProvider, PostStatus } from "@apex/shared";
+
+export type ApprovalItem = "post" | "engagement";
 
 const time = (name: string) => timestamp(name, { withTimezone: true });
 const createdAt = () => time("created_at").notNull().defaultNow();
@@ -92,6 +110,117 @@ export const totpUsedStep = pgTable(
   "totp_used_step",
   { userId: userId(), step: integer("step").notNull() },
   (t) => [primaryKey({ columns: [t.userId, t.step] })],
+);
+
+// --- Brand and knowledge ---
+
+const textList = (name: string) => text(name).array().notNull().default(sql`'{}'::text[]`);
+const emptyText = (name: string) => text(name).notNull().default("");
+const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
+
+export const brandProfile = pgTable("brand_profile", {
+  userId: userId().primaryKey(),
+  biography: emptyText("biography"),
+  background: emptyText("background"),
+  audience: emptyText("audience"),
+  idealCustomer: emptyText("ideal_customer"),
+  tone: emptyText("tone"),
+  writingStyle: emptyText("writing_style"),
+  guidelines: emptyText("guidelines"),
+  preferredWording: emptyText("preferred_wording"),
+  pillars: textList("pillars"),
+  topics: textList("topics"),
+  coreMessages: textList("core_messages"),
+  restrictedTopics: textList("restricted_topics"),
+  callsToAction: textList("calls_to_action"),
+  updatedAt: updatedAt(),
+});
+
+export const knowledgeEntry = pgTable(
+  "knowledge_entry",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    type: text("type").$type<KnowledgeType>().notNull(),
+    title: text("title").notNull(),
+    content: text("content").notNull(),
+    /** PostgreSQL keeps this search index up to date by itself. */
+    search: tsvector("search").generatedAlwaysAs(
+      (): SQL => sql`to_tsvector('english', ${knowledgeEntry.title} || ' ' || ${knowledgeEntry.content})`,
+    ),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("knowledge_entry_user_idx").on(t.userId, t.updatedAt),
+    index("knowledge_entry_search_idx").using("gin", t.search),
+  ],
+);
+
+// --- Posts and approval ---
+
+export const post = pgTable(
+  "post",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    body: text("body").notNull(),
+    status: text("status").$type<PostStatus>().notNull().default("draft"),
+    origin: text("origin").$type<"manual" | "ai">().notNull().default("manual"),
+    /** Where the post goes. Part of what the user approves. */
+    provider: text("provider").$type<PostProvider>().notNull().default("mock"),
+    targetAccount: text("target_account").notNull().default("mock"),
+    /** Goes up with every change, so an old browser tab cannot overwrite newer text. */
+    revision: integer("revision").notNull().default(1),
+    scheduledAt: time("scheduled_at"),
+    rejectionReason: text("rejection_reason"),
+    search: tsvector("search").generatedAlwaysAs((): SQL => sql`to_tsvector('english', ${post.body})`),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    // Lets child tables prove that they belong to the same user as the post.
+    unique("post_owner_key").on(t.userId, t.id),
+    index("post_user_idx").on(t.userId, t.updatedAt),
+    index("post_due_idx").on(t.status, t.scheduledAt),
+    index("post_search_idx").using("gin", t.search),
+    check("post_status_check", sql`${t.status} in ('draft', 'pending_approval', 'scheduled', 'published', 'failed')`),
+    check("post_scheduled_check", sql`${t.status} <> 'scheduled' or ${t.scheduledAt} is not null`),
+  ],
+);
+
+export const postVersion = pgTable(
+  "post_version",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    postId: uuid("post_id").notNull(),
+    body: text("body").notNull(),
+    origin: text("origin").$type<"manual" | "ai">().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.userId, t.postId], foreignColumns: [post.userId, post.id] }).onDelete("cascade"),
+    index("post_version_post_idx").on(t.userId, t.postId, t.createdAt),
+  ],
+);
+
+/** A human approved exactly this content. The user in user_id is the approver. */
+export const approval = pgTable(
+  "approval",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    itemType: text("item_type").$type<ApprovalItem>().notNull(),
+    itemId: uuid("item_id").notNull(),
+    contentHash: text("content_hash").notNull(),
+    approvedAt: time("approved_at").notNull().defaultNow(),
+    revokedAt: time("revoked_at"),
+  },
+  (t) => [
+    // At most one valid approval per item.
+    uniqueIndex("approval_active_key").on(t.userId, t.itemType, t.itemId).where(sql`${t.revokedAt} is null`),
+  ],
 );
 
 // --- Operations ---

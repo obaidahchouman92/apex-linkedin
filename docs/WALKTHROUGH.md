@@ -37,3 +37,35 @@ Written as each milestone is finished.
 - **Account emails are sent by the API, not the worker.** The links contain secrets, and this keeps them out of Redis.
 
 **How we know the tests work:** we removed six protections one at a time in a copy of the code. Each time, at least one test failed.
+
+## Milestone 2: brand, posts, approval and calendar
+
+**What was built:** the brand profile, a searchable knowledge base, a post editor with preview and earlier versions, approval, scheduling and a calendar.
+
+**The life of a post**
+
+```mermaid
+stateDiagram-v2
+  [*] --> Draft
+  Draft --> PendingApproval: send for approval
+  PendingApproval --> Draft: reject
+  PendingApproval --> Scheduled: approve with a time
+  Scheduled --> PendingApproval: edit the text
+  Scheduled --> Draft: unschedule
+  Scheduled --> Published: worker (milestone 3)
+  Scheduled --> Failed: worker (milestone 3)
+  Failed --> Draft: edit the text
+```
+
+**Why it is built this way**
+- **The rules are in one place,** `packages/core/src/posts.ts`. The screen only offers buttons. The server decides.
+- **Approval is tied to a fingerprint** of the text, media and target account. See `content-hash.ts`. The browser sends back the fingerprint of what the user saw. If the post changed in another tab, approval is refused.
+- **Editing cancels approval. Moving the time does not,** because the content is the same.
+- **Each action locks the post first,** so two clicks at the same moment cannot both succeed.
+- **Every change raises a revision number,** so an old browser tab cannot overwrite newer text.
+- **Times are stored as exact moments** and shown in the user's time zone. A time that is skipped when clocks go forward is refused. See `time.ts`.
+- **Search uses PostgreSQL.** It finds different forms of a word, such as "automating" and "automated". No extra search service is needed.
+- **The database also protects ownership.** A version can only belong to a post of the same user.
+- **Posts are shown as plain text,** so nothing written in a post can run as code.
+
+**How we know the tests work:** we removed six rules one at a time in a copy of the code. A test failed each time.

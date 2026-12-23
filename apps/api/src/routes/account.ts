@@ -1,4 +1,6 @@
+import { timeZoneInput } from "@apex/shared";
 import type { FastifyInstance } from "fastify";
+import { parse } from "../errors.ts";
 
 export function accountRoutes(app: FastifyInstance) {
   app.get("/api/me", async (request) => {
@@ -10,6 +12,12 @@ export function accountRoutes(app: FastifyInstance) {
       isDemo: user.isDemo ?? false,
       timeZone: user.timeZone ?? "UTC",
     };
+  });
+
+  app.put("/api/me/time-zone", async (request, reply) => {
+    const { scope } = request.requireUser();
+    await scope.account.setTimeZone(parse(timeZoneInput, request.body).timeZone);
+    return reply.code(204).send();
   });
 
   app.get("/api/sessions", async (request) => {

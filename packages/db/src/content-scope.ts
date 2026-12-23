@@ -1,0 +1,179 @@
+import type { BrandProfile, KnowledgeInput, KnowledgeType, PostStatus } from "@apex/shared";
+import { and, asc, desc, eq, gte, ilike, isNull, lt, or, sql } from "drizzle-orm";
+import type { PgColumn } from "drizzle-orm/pg-core";
+import type { Db } from "./client.ts";
+import { type ApprovalItem, approval, brandProfile, knowledgeEntry, post, postVersion } from "./schema.ts";
+
+export const PAGE_SIZE = 20;
+export type Post = typeof post.$inferSelect;
+type PostChange = Partial<Pick<Post, "body" | "status" | "origin" | "scheduledAt" | "rejectionReason">>;
+
+const brandColumns = {
+  biography: brandProfile.biography,
+  background: brandProfile.background,
+  audience: brandProfile.audience,
+  idealCustomer: brandProfile.idealCustomer,
+  tone: brandProfile.tone,
+  writingStyle: brandProfile.writingStyle,
+  guidelines: brandProfile.guidelines,
+  preferredWording: brandProfile.preferredWording,
+  pillars: brandProfile.pillars,
+  topics: brandProfile.topics,
+  coreMessages: brandProfile.coreMessages,
+  restrictedTopics: brandProfile.restrictedTopics,
+  callsToAction: brandProfile.callsToAction,
+};
+
+/** Matches whole words in any form ("scaling" finds "scale"), and also parts of words. */
+function matches(q: string | undefined, search: PgColumn, ...columns: PgColumn[]) {
+  if (!q) return undefined;
+  const pattern = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+  return or(sql`${search} @@ websearch_to_tsquery('english', ${q})`, ...columns.map((column) => ilike(column, pattern)));
+}
+
+/** Brand, knowledge, posts and approvals of one user. Part of `userScope`. */
+export function contentScope(db: Db, userId: string) {
+  const ownPost = (id: string) => and(eq(post.userId, userId), eq(post.id, id));
+  const ownEntry = (id: string) => and(eq(knowledgeEntry.userId, userId), eq(knowledgeEntry.id, id));
+
+  return {
+    brand: {
+      get: async (): Promise<BrandProfile | null> => {
+        const [row] = await db.select(brandColumns).from(brandProfile).where(eq(brandProfile.userId, userId));
+        return row ?? null;
+      },
+      save: async (input: BrandProfile) => {
+        const values = { ...input, updatedAt: new Date() };
+        await db
+          .insert(brandProfile)
+          .values({ ...values, userId })
+          .onConflictDoUpdate({ target: brandProfile.userId, set: values });
+      },
+    },
+
+    knowledge: {
+      list: async (filter: { q?: string | undefined; type?: KnowledgeType | undefined; offset: number }) => {
+        const where = and(
+          eq(knowledgeEntry.userId, userId),
+          filter.type && eq(knowledgeEntry.type, filter.type),
+          matches(filter.q, knowledgeEntry.search, knowledgeEntry.title, knowledgeEntry.content),
+        );
+        const rows = await db
+          .select({
+            id: knowledgeEntry.id,
+            type: knowledgeEntry.type,
+            title: knowledgeEntry.title,
+            content: knowledgeEntry.content,
+            updatedAt: knowledgeEntry.updatedAt,
+          })
+          .from(knowledgeEntry)
+          .where(where)
+          .orderBy(desc(knowledgeEntry.updatedAt), desc(knowledgeEntry.id))
+          .limit(PAGE_SIZE)
+          .offset(filter.offset);
+        return { rows, total: await db.$count(knowledgeEntry, where) };
+      },
+      create: async (input: KnowledgeInput) => {
+        const [row] = await db
+          .insert(knowledgeEntry)
+          .values({ ...input, userId })
+          .returning({ id: knowledgeEntry.id });
+        return row!.id;
+      },
+      update: async (id: string, input: KnowledgeInput) => {
+        const rows = await db
+          .update(knowledgeEntry)
+          .set({ ...input, updatedAt: new Date() })
+          .where(ownEntry(id))
+          .returning({ id: knowledgeEntry.id });
+        return rows.length > 0;
+      },
+      remove: async (id: string) =>
+        (await db.delete(knowledgeEntry).where(ownEntry(id)).returning({ id: knowledgeEntry.id })).length > 0,
+    },
+
+    posts: {
+      list: async (filter: { q?: string | undefined; status?: PostStatus | undefined; offset: number }) => {
+        const where = and(
+          eq(post.userId, userId),
+          filter.status && eq(post.status, filter.status),
+          matches(filter.q, post.search, post.body),
+        );
+        const rows = await db
+          .select()
+          .from(post)
+          .where(where)
+          .orderBy(desc(post.updatedAt), desc(post.id))
+          .limit(PAGE_SIZE)
+          .offset(filter.offset);
+        return { rows, total: await db.$count(post, where) };
+      },
+      /** Posts with a time in this range, except drafts and posts that wait for approval. */
+      between: (from: Date, to: Date) =>
+        db
+          .select()
+          .from(post)
+          .where(
+            and(
+              eq(post.userId, userId),
+              gte(post.scheduledAt, from),
+              lt(post.scheduledAt, to),
+              sql`${post.status} in ('scheduled', 'published', 'failed')`,
+            ),
+          )
+          .orderBy(asc(post.scheduledAt)),
+      get: async (id: string): Promise<Post | null> => (await db.select().from(post).where(ownPost(id)))[0] ?? null,
+      /** Reads the post and makes other changes to it wait until this transaction ends. */
+      lock: async (id: string): Promise<Post | null> =>
+        (await db.select().from(post).where(ownPost(id)).for("update"))[0] ?? null,
+      create: async (values: Pick<Post, "body" | "origin" | "status">): Promise<Post> =>
+        (await db.insert(post).values({ ...values, userId }).returning())[0]!,
+      update: async (id: string, change: PostChange): Promise<Post | null> =>
+        (
+          await db
+            .update(post)
+            .set({ ...change, revision: sql`${post.revision} + 1`, updatedAt: new Date() })
+            .where(ownPost(id))
+            .returning()
+        )[0] ?? null,
+      remove: async (id: string) => void (await db.delete(post).where(ownPost(id))),
+      addVersion: async (postId: string, body: string, origin: "manual" | "ai") =>
+        void (await db.insert(postVersion).values({ userId, postId, body, origin })),
+      versions: (postId: string) =>
+        db
+          .select({
+            id: postVersion.id,
+            body: postVersion.body,
+            origin: postVersion.origin,
+            createdAt: postVersion.createdAt,
+          })
+          .from(postVersion)
+          .where(and(eq(postVersion.userId, userId), eq(postVersion.postId, postId)))
+          .orderBy(desc(postVersion.createdAt))
+          .limit(50),
+    },
+
+    approvals: {
+      active: async (itemType: ApprovalItem, itemId: string) => {
+        const [row] = await db
+          .select({ contentHash: approval.contentHash, approvedAt: approval.approvedAt })
+          .from(approval)
+          .where(activeApproval(itemType, itemId));
+        return row ?? null;
+      },
+      grant: async (itemType: ApprovalItem, itemId: string, contentHash: string) =>
+        void (await db.insert(approval).values({ userId, itemType, itemId, contentHash })),
+      revoke: async (itemType: ApprovalItem, itemId: string) =>
+        void (await db.update(approval).set({ revokedAt: new Date() }).where(activeApproval(itemType, itemId))),
+    },
+  };
+
+  function activeApproval(itemType: ApprovalItem, itemId: string) {
+    return and(
+      eq(approval.userId, userId),
+      eq(approval.itemType, itemType),
+      eq(approval.itemId, itemId),
+      isNull(approval.revokedAt),
+    );
+  }
+}

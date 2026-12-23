@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.ts src/migrate.ts --bundle --platform=node --format=esm --target=node26 --packages=external --alias:@apex/config=../../packages/config/src/index.ts --alias:@apex/db=../../packages/db/src/index.ts --alias:@apex/auth=../../packages/auth/src/index.ts --outdir=dist"
+    "build": "esbuild src/main.ts src/migrate.ts --bundle --platform=node --format=esm --target=node26 --packages=external --alias:@apex/config=../../packages/config/src/index.ts --alias:@apex/db=../../packages/db/src/index.ts --alias:@apex/auth=../../packages/auth/src/index.ts --alias:@apex/shared=../../packages/shared/src/index.ts --alias:@apex/core=../../packages/core/src/index.ts --outdir=dist"
   },
   "dependencies": {
     "@apex/auth": "0.0.0",
@@ -16,6 +16,9 @@
     "better-auth": "1.7.31",
     "@better-auth/utils": "0.5.3",
     "@node-rs/argon2": "2.2.2",
-    "drizzle-orm": "0.45.4"
+    "drizzle-orm": "0.45.4",
+    "@apex/shared": "0.0.0",
+    "@apex/core": "0.0.0",
+    "zod": "4.6.7"
   }
 }

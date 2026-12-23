@@ -1,16 +1,35 @@
 import { and, desc, eq, gt, ne } from "drizzle-orm";
 import type { Db } from "./client.ts";
-import { auditEvent, session } from "./schema.ts";
+import { contentScope } from "./content-scope.ts";
+import { auditEvent, session, user } from "./schema.ts";
 
 /**
  * The only way application code reads or changes user-owned data.
  * Every query below includes the user ID, which must come from the verified session.
  */
-export function userScope(db: Db, userId: string) {
+export function userScope(db: Db, userId: string): UserScope {
+  return {
+    ...createScope(db, userId),
+    transaction: (work) => db.transaction((tx) => work(userScope(tx, userId))),
+  };
+}
+
+function createScope(db: Db, userId: string) {
   if (!userId) throw new Error("A user ID is required");
 
   return {
     userId,
+    ...contentScope(db, userId),
+
+    account: {
+      timeZone: async () => {
+        const [row] = await db.select({ timeZone: user.timeZone }).from(user).where(eq(user.id, userId));
+        return row?.timeZone ?? "UTC";
+      },
+      setTimeZone: async (timeZone: string) => {
+        await db.update(user).set({ timeZone, updatedAt: new Date() }).where(eq(user.id, userId));
+      },
+    },
     sessions: {
       /** Never returns the session token. */
       list: () =>
@@ -55,4 +74,8 @@ export function userScope(db: Db, userId: string) {
     },
   };
 }
-export type UserScope = ReturnType<typeof userScope>;
+
+export type UserScope = ReturnType<typeof createScope> & {
+  /** Runs several steps as one. If any step fails, none of them is saved. */
+  transaction: <T>(work: (scope: UserScope) => Promise<T>) => Promise<T>;
+};

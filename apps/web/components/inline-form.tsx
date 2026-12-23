@@ -26,7 +26,7 @@ export function InlineForm({ submit, danger = false, onSubmit, children }: Props
   }
 
   return (
-    <form onSubmit={handle} method="post" className="flex max-w-sm flex-col gap-4">
+    <form onSubmit={handle} method="post" className="flex max-w-xl flex-col gap-4">
       {children}
       {error && <Alert kind="error">{error}</Alert>}
       <Button type="submit" busy={busy} variant={danger ? "danger" : "primary"} className="self-start">

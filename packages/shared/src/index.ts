@@ -1,0 +1,123 @@
+import { z } from "zod";
+
+// Used by the web app and the API, so both always agree on names and limits.
+
+export const POST_STATUSES = ["draft", "pending_approval", "scheduled", "published", "failed"] as const;
+export type PostStatus = (typeof POST_STATUSES)[number];
+
+const STATUS_LABELS: Record<PostStatus, string> = {
+  draft: "Draft",
+  pending_approval: "Pending Approval",
+  scheduled: "Scheduled",
+  published: "Published",
+  failed: "Failed",
+};
+
+export type PostProvider = "mock" | "official";
+
+/** A post that went through the mock must never look like a real LinkedIn post. */
+export function statusLabel(status: PostStatus, provider: PostProvider): string {
+  return status === "published" && provider === "mock" ? "Published (Mock)" : STATUS_LABELS[status];
+}
+
+export const KNOWLEDGE_TYPES = {
+  past_post: "Previous LinkedIn post",
+  story: "Personal story",
+  experience: "Experience",
+  achievement: "Achievement",
+  opinion: "Industry opinion",
+  testimonial: "Testimonial",
+  case_study: "Case study",
+} as const;
+export type KnowledgeType = keyof typeof KNOWLEDGE_TYPES;
+
+/** LinkedIn's limit for the text of a post. */
+export const POST_MAX_LENGTH = 3000;
+
+const longText = z.string().trim().max(5000);
+const list = z.array(z.string().trim().min(1).max(300)).max(30);
+
+export const brandProfileInput = z.strictObject({
+  biography: longText,
+  background: longText,
+  audience: longText,
+  idealCustomer: longText,
+  tone: longText,
+  writingStyle: longText,
+  guidelines: longText,
+  preferredWording: longText,
+  pillars: list,
+  topics: list,
+  coreMessages: list,
+  restrictedTopics: list,
+  callsToAction: list,
+});
+export type BrandProfile = z.infer<typeof brandProfileInput>;
+
+export const knowledgeInput = z.strictObject({
+  type: z.enum(Object.keys(KNOWLEDGE_TYPES) as [KnowledgeType, ...KnowledgeType[]]),
+  title: z.string().trim().min(1, "Add a title.").max(200),
+  content: z.string().trim().min(1, "Add some content.").max(20_000),
+});
+export type KnowledgeInput = z.infer<typeof knowledgeInput>;
+
+const search = z.string().trim().max(200).optional();
+const offset = z.coerce.number().int().min(0).max(100_000).default(0);
+
+export const knowledgeQuery = z.object({ q: search, type: knowledgeInput.shape.type.optional(), offset });
+export const postQuery = z.object({ q: search, status: z.enum(POST_STATUSES).optional(), offset });
+
+const body = z.string().trim().min(1, "Write something first.").max(POST_MAX_LENGTH, `Use at most ${POST_MAX_LENGTH} characters.`);
+/** The revision the user was looking at. A mismatch means the post changed somewhere else. */
+const revision = z.number().int().min(1);
+
+export const createPostInput = z.strictObject({ body });
+export const updatePostInput = z.strictObject({ body, revision });
+export const revisionInput = z.strictObject({ revision });
+
+/** A date and time as the user reads it on their own clock, such as 2027-03-28T09:30. */
+const localTime = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Choose a date and time.");
+export const scheduleInput = z.strictObject({ localTime });
+export const approveInput = z.strictObject({
+  /** Fingerprint of exactly what the user saw when they approved. */
+  contentHash: z.string().regex(/^[0-9a-f]{64}$/),
+  localTime,
+});
+
+export const calendarQuery = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) });
+
+export const timeZoneInput = z.strictObject({
+  timeZone: z
+    .string()
+    .max(60)
+    .regex(/^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)*$/, "Choose a time zone.")
+    .refine((value) => {
+      try {
+        new Intl.DateTimeFormat("en", { timeZone: value });
+        return true;
+      } catch {
+        return false;
+      }
+    }, "Choose a time zone."),
+});
+
+// --- What the API returns ---
+
+export type PostView = {
+  id: string;
+  body: string;
+  status: PostStatus;
+  provider: PostProvider;
+  statusLabel: string;
+  origin: "manual" | "ai";
+  revision: number;
+  contentHash: string;
+  /** In the user's time zone. Null when no time is set. */
+  scheduledLocal: string | null;
+  rejectionReason: string | null;
+  updatedAt: string;
+};
+export type KnowledgeView = KnowledgeInput & { id: string; updatedAt: string };
+export type PostVersionView = { id: string; body: string; origin: "manual" | "ai"; createdAt: string };
+
+export const rejectInput = z.strictObject({ reason: z.string().trim().max(500).default("") });

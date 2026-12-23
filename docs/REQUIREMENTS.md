@@ -9,11 +9,11 @@ Numbers follow the sections of the project brief.
 
 | # | Requirement | Approach | Type | Planned proof | Status | Evidence |
 |---|---|---|---|---|---|---|
-| 2.1a | Biography, background, audience, ideal customer | Brand profile form | Real | API and isolation tests | Not started | |
-| 2.1b | Tone, style, pillars, topics, core messages | Structured profile fields | Real | API test | Not started | |
-| 2.1c | Past posts, stories, experiences, achievements, opinions, testimonials, case studies | Typed knowledge entries with full-text search | Real | CRUD and search tests | Not started | |
-| 2.1d | Guidelines, wording, restricted topics, calls to action, used by AI | One shared context builder; output checked for restricted topics | Real | Prompt snapshot and restricted-topic tests | Not started | |
-| 2.2a | Text and ideas | Composer | Real | End-to-end test | Not started | |
+| 2.1a | Biography, background, audience, ideal customer | Brand profile form | Real | API and isolation tests | Working | `apps/api/src/content.test.ts`: brand and isolation tests; checked in the browser |
+| 2.1b | Tone, style, pillars, topics, core messages | Structured profile fields | Real | API test | Working | `apps/api/src/content.test.ts`: "saves and replaces the brand profile" |
+| 2.1c | Past posts, stories, experiences, achievements, opinions, testimonials, case studies | Typed knowledge entries with full-text search | Real | CRUD and search tests | Working | `apps/api/src/content.test.ts`: "creates, finds, edits and deletes an entry" |
+| 2.1d | Guidelines, wording, restricted topics, calls to action, used by AI | One shared context builder; output checked for restricted topics | Real | Prompt snapshot and restricted-topic tests | In progress | Fields saved; use by AI comes with milestone 4 |
+| 2.2a | Text and ideas | Composer | Real | End-to-end test | In progress | Text posts can be written; AI drafting comes with milestone 4 |
 | 2.2b | Voice recordings | Record or upload, OpenRouter transcription, editable transcript | Real | Stubbed test, live check | Not started | |
 | 2.2c | Documents | PDF, DOCX, TXT and MD, parsed with limits | Real | Parser and injection tests | Not started | |
 | 2.2d | Website and article links | SSRF-safe fetch and text extraction | Real | SSRF tests | Not started | |
@@ -24,10 +24,10 @@ Numbers follow the sections of the project brief.
 | 2.2i | Carousels | Branded slides, exported as PDF | Real | Page-count test | Not started | |
 | 2.2j | Variations, regenerate, refine, hooks, calls to action | Each result saved as a version | Real | API test | Not started | |
 | 2.2k | Suggestions reflect the brand | Shared context builder; entries used are listed | Real | Prompt snapshot test | Not started | |
-| 2.3a | Create, edit, delete, save, preview | Editor with preview | Real | End-to-end test | Not started | |
-| 2.3b | Approve or reject | Server-side approval bound to a content hash | Real | Edit-after-approval test | Not started | |
-| 2.3c | Schedule and calendar | Month and list views in the user's time zone | Real | Daylight saving tests | Not started | |
-| 2.3d | Search, filter, five statuses | Full-text search and filters; "Published (Mock)" label | Real | API and label tests | Not started | |
+| 2.3a | Create, edit, delete, save, preview | Editor with preview | Real | End-to-end test | In progress | `apps/api/src/content.test.ts`; preview and versions checked in the browser; end-to-end test pending |
+| 2.3b | Approve or reject | Server-side approval bound to a content hash | Real | Edit-after-approval test | Working | `apps/api/src/content.test.ts`: "approval" tests, including edits after approval and changes in another tab |
+| 2.3c | Schedule and calendar | Month and list views in the user's time zone | Real | Daylight saving tests | Working | `packages/core/src/time.test.ts` (daylight saving), calendar test in `content.test.ts` |
+| 2.3d | Search, filter, five statuses | Full-text search and filters; "Published (Mock)" label | Real | API and label tests | Working | `apps/api/src/content.test.ts`: "searches and filters" and the mock label test |
 | 2.4a | Connect LinkedIn | OAuth with OpenID Connect | Real | State tests, live connection | Not started | |
 | 2.4b | Publish now or later: text and media | Official provider, off by default; mock provider for the demo | Mixed | Contract tests, live posts | Not started | |
 | 2.4c | Status, errors, retries, no duplicates | Attempt records, atomic claim, confirmed retry for unknown outcomes | Real | Crash, 429, timeout, duplicate, retry tests | Not started | |
@@ -49,7 +49,7 @@ Numbers follow the sections of the project brief.
 | 2.8b | Authenticator 2FA, QR, recovery codes | Better Auth with reuse protection and hashed codes | Real | Reuse tests | In progress | `auth.test.ts` (code reuse, simultaneous use, hashed recovery codes); not tested with a phone |
 | 2.8c | Enable or disable 2FA after identity check | Password, and a valid code to disable | Real | Re-authentication tests | Working | `auth.test.ts`: "needs both the password and a valid code to turn off" |
 | 2.8d | Hashing, brute force, rate limits, sessions | Argon2id, Redis limits, session list and revoke | Real | Limit and revocation tests | In progress | `auth.test.ts`, `limits.test.ts`; real Redis test `limits.int.test.ts` runs in CI, not yet run |
-| 2.8e | Data isolation; auth hosted on Railway | User-scoped data layer, own PostgreSQL | Real | Cross-user suite | In progress | `auth.test.ts`: "isolation and request checks"; not deployed |
+| 2.8e | Data isolation; auth hosted on Railway | User-scoped data layer, own PostgreSQL | Real | Cross-user suite | In progress | Cross-user tests in `auth.test.ts` and `content.test.ts`; not deployed |
 
 ## Technical
 
@@ -60,9 +60,9 @@ Numbers follow the sections of the project brief.
 | 3.1c | Evaluate Postiz | `docs/decisions/001-publishing.md` | Document | Working | `docs/decisions/001-publishing.md` |
 | 3.1d | Own jobs and scheduling | BullMQ and our worker | Reconciliation test | Not started | |
 | 3.1e | GitHub | Private repository with CI | CI run | Working | CI green on commit `7999a03` (reported by the owner) |
-| 3.2a | APEX branding | One theme file | Visual review | In progress | Sign-in, dashboard and security pages checked in the browser |
-| 3.2b | Responsive, consistent, clear navigation | Shared components | Browser checks at 3 sizes | In progress | Checked at phone and desktop widths |
-| 3.2c | Loading, success, error, empty states | Shared state components | Browser checks | In progress | `components/ui.tsx`, used on the security page |
+| 3.2a | APEX branding | One theme file | Visual review | In progress | Current pages checked in the browser |
+| 3.2b | Responsive, consistent, clear navigation | Shared components | Browser checks at 3 sizes | In progress | All current pages checked at phone width; posts, editor and calendar at tablet width; full check in milestone 7 |
+| 3.2c | Loading, success, error, empty states | Shared state components | Browser checks | In progress | `components/ui.tsx`, used on every page that loads data |
 | 3.3a | Credentials, storage, modules, migrations | Validated config, bucket, packages, Drizzle | Startup and migration tests | In progress | `config.test.ts`, `db.test.ts`, `db.int.test.ts` on PostgreSQL 18 in CI |
 | 3.3b | Jobs, retries, logging, monitoring | Redacted logs, health, heartbeat, email alerts | Redaction, alert and health tests | In progress | Redaction, health and heartbeat tests |
 | 3.3c | Tests, cost-efficient models | Test suite; model and cost per request | CI, `docs/AI_MODELS.md` | Not started | |

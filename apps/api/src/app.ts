@@ -4,8 +4,11 @@ import { type Db, type UserScope, userScope } from "@apex/db";
 import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyBaseLogger, type FastifyRequest, LogController } from "fastify";
 import type { Redis } from "ioredis";
+import { HttpError, publicError } from "./errors.ts";
 import { accountRoutes } from "./routes/account.ts";
 import { authRoutes } from "./routes/auth.ts";
+import { brandRoutes } from "./routes/brand.ts";
+import { postRoutes } from "./routes/posts.ts";
 
 export type AppDeps = {
   logger: Logger;
@@ -29,15 +32,6 @@ declare module "fastify" {
   }
 }
 
-export class HttpError extends Error {
-  constructor(
-    readonly statusCode: number,
-    readonly publicMessage: string,
-  ) {
-    super(publicMessage);
-  }
-}
-
 const CHECK_TIMEOUT_MS = 3_000;
 
 function withTimeout(check: Promise<void>): Promise<void> {
@@ -57,7 +51,8 @@ export async function buildApp({ logger, checks, db, auth, appUrl, redis }: AppD
 
   // Users get a generic message. Details go to the redacted log.
   app.setErrorHandler((error, request, reply) => {
-    if (error instanceof HttpError) return reply.code(error.statusCode).send({ error: error.publicMessage });
+    const known = publicError(error);
+    if (known) return reply.code(known.statusCode).send({ error: known.publicMessage });
     const status = (error as { statusCode?: number }).statusCode ?? 500;
     if (status === 429) return reply.code(429).send({ error: "Too many requests. Try again shortly." });
     if (status >= 500) request.log.error({ err: error }, "request failed");
@@ -116,6 +111,8 @@ export async function buildApp({ logger, checks, db, auth, appUrl, redis }: AppD
 
     authRoutes(api, auth, appUrl);
     accountRoutes(api);
+    brandRoutes(api);
+    postRoutes(api);
   });
 
   return app;

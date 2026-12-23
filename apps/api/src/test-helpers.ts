@@ -31,7 +31,7 @@ export async function startTestApp(options: { limiter?: Limiter; limitByIp?: boo
   /** One browser with its own cookies. */
   function browser(ip = "203.0.113.1") {
     const cookies = new Map<string, string>();
-    async function send(method: "GET" | "POST" | "DELETE", url: string, body?: object, headers: object = {}) {
+    async function send(method: "GET" | "POST" | "PUT" | "DELETE", url: string, body?: object, headers: object = {}) {
       const response = await app.inject({
         method,
         url,
@@ -53,6 +53,7 @@ export async function startTestApp(options: { limiter?: Limiter; limitByIp?: boo
       cookies,
       get: (url: string) => send("GET", url),
       post: (url: string, body: object = {}, headers?: object) => send("POST", url, body, headers),
+      put: (url: string, body: object = {}) => send("PUT", url, body),
       delete: (url: string) => send("DELETE", url),
       auth: (path: string, body: object = {}) => send("POST", `/api/auth/${path}`, body),
     };

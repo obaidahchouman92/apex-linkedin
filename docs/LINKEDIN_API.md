@@ -1,6 +1,6 @@
 # LinkedIn API: capabilities and restrictions
 
-Checked against official LinkedIn documentation on 22 December 2026. One live text post on the same day confirmed the points marked "Confirmed". Everything else comes from the documentation only.
+Checked against official LinkedIn documentation on 22 December 2026. One live text post on the same day confirmed the points marked "Confirmed". On 23 December, sign-in and one text, one image and one document (carousel) post also worked from the deployed app. Everything else comes from the documentation only.
 
 ## Summary
 

@@ -16,5 +16,7 @@ export const MAX_PRICE: Record<"writing" | "light", Price> = {
 };
 /** Reserved for one image. The default model costs about $0.01. */
 export const IMAGE_RESERVE_USD = 0.1;
+/** Tokens reserved for one image that a model looks at. */
+export const IMAGE_INPUT_TOKENS = 5_000;
 /** Reserved per byte of audio: $0.0001 a second, at a low quality of 2,000 bytes a second. */
 export const AUDIO_RESERVE_USD_PER_BYTE = 0.0001 / 2000;

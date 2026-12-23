@@ -124,6 +124,7 @@ describe("answers", () => {
     await Promise.all([
       sample.suggest(scope, "hooks", "x"), sample.suggest(scope, "calls_to_action", "x"), sample.topics(scope),
       sample.design(scope, "infographic", "x"), sample.design(scope, "carousel", "x"),
+      sample.describeImage(scope, { bytes: new Uint8Array(), mimeType: "image/png" }, "x"),
     ]);
   });
 });
@@ -182,6 +183,17 @@ describe("costs", () => {
     expect(logs).toContain("status 401");
     expect(logs).not.toMatch(/bakeries|sk-or/);
   });
+});
+
+it("describes an image by looking at it, and records the cost", async () => {
+  const service = ai(() => chat({ text: "A baker holds a loaf." }, 0.002));
+  const image = { bytes: Buffer.from("png"), mimeType: "image/png" };
+  expect(await service.describeImage(scope, image, "My post")).toBe("A baker holds a loaf.");
+  const { model, messages } = sent[0]!.body;
+  expect(model).toBe(DEFAULT_MODELS.light);
+  expect(JSON.parse(messages[1].content[0].text)).toEqual({ post: "My post" });
+  expect(messages[1].content[1]).toEqual({ type: "image_url", image_url: { url: `data:image/png;base64,${Buffer.from("png").toString("base64")}` } });
+  expect(await rows()).toMatchObject([{ task: "image_description", status: "done", costMicros: 2_000 }]);
 });
 
 it("sends images and recordings in the documented format", async () => {

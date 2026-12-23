@@ -3,11 +3,12 @@ import { RuleError, toLocalTime } from "@apex/core";
 import { aiBudget, type Db, type EngagementEntry, type UserScope } from "@apex/db";
 import type { AiUsageView, AnalyticsView, DesignSpec, Recommendation, TopicSuggestion } from "@apex/shared";
 import type { z } from "zod";
-import { AUDIO_RESERVE_USD_PER_BYTE, IMAGE_RESERVE_USD, MAX_PRICE, type Models } from "./models.ts";
+import { AUDIO_RESERVE_USD_PER_BYTE, IMAGE_INPUT_TOKENS, IMAGE_RESERVE_USD, MAX_PRICE, type Models } from "./models.ts";
 import {
   carouselOutput,
   draftOutput,
   draftText,
+  imageDescriptionOutput,
   infographicOutput,
   providerSchema,
   readOutput,
@@ -18,7 +19,7 @@ import {
   topicsOutput,
 } from "./output.ts";
 import { ASSISTANT_PROMPT, asData, type ChatTask, collectMaterial, imagePrompt, PROMPT_VERSION, systemPrompt } from "./prompts.ts";
-import { AiCallError, type AiProvider, type ConversationMessage, type Usage } from "./provider.ts";
+import { AiCallError, type AiProvider, type ConversationMessage, type ImageInput, type Usage } from "./provider.ts";
 import { type AppFacts, runTool, TOOLS } from "./tools.ts";
 
 export type AiDeps = {
@@ -33,6 +34,8 @@ export type Ai = ReturnType<typeof createAi>;
 
 /** Shorter than the 110 seconds after which the web app gives up. */
 const TIMEOUT_MS = 90_000;
+/** Runs after an image was made, so both together must stay below those 110 seconds. */
+const DESCRIBE_TIMEOUT_MS = 15_000;
 const CHAT: Record<ChatTask, { model: "writing" | "light"; maxTokens: number }> = {
   draft: { model: "writing", maxTokens: 6_000 },
   rewrite: { model: "writing", maxTokens: 4_000 },
@@ -46,6 +49,7 @@ const CHAT: Record<ChatTask, { model: "writing" | "light"; maxTokens: number }> 
   reply_connection: { model: "writing", maxTokens: 1_500 },
   reply_message: { model: "writing", maxTokens: 1_500 },
   recommendations: { model: "light", maxTokens: 3_000 },
+  image_description: { model: "light", maxTokens: 1_000 },
 };
 /** How often the assistant may look something up before it has to answer. */
 const TOOL_ROUNDS = 4;
@@ -96,17 +100,23 @@ export function createAi({ db, provider, models, caps, logger, now = () => new D
   }
 
   /** Asks for structured output and checks it. One more try is allowed when the answer has the wrong shape. */
-  async function chat<T>(scope: UserScope, task: ChatTask, schema: z.ZodType<T>, data: object): Promise<T> {
+  async function chat<T>(
+    scope: UserScope,
+    task: ChatTask,
+    schema: z.ZodType<T>,
+    data: object,
+    { image, timeoutMs = TIMEOUT_MS }: { image?: ImageInput; timeoutMs?: number } = {},
+  ): Promise<T> {
     const { model: kind, maxTokens } = CHAT[task];
     const model = models[kind];
     const maxPrice = MAX_PRICE[kind];
     const system = systemPrompt(task);
     const user = asData(data);
     // Two characters per token is a careful guess for any language.
-    const inputTokens = (system.length + user.length) / 2 + 1_000;
+    const inputTokens = (system.length + user.length) / 2 + 1_000 + (image ? IMAGE_INPUT_TOKENS : 0);
     const estimate = (inputTokens * maxPrice.prompt + maxTokens * maxPrice.completion) / 1_000_000;
-    const signal = AbortSignal.timeout(TIMEOUT_MS);
-    const request = { model, system, user, schemaName: task, schema: providerSchema(schema), maxTokens, maxPrice, signal };
+    const signal = AbortSignal.timeout(timeoutMs);
+    const request = { model, system, user, ...(image && { image }), schemaName: task, schema: providerSchema(schema), maxTokens, maxPrice, signal };
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       const { text } = await run(scope, task, model, estimate, () => provider.chat(request));
       const output = readOutput(schema, text);
@@ -209,6 +219,12 @@ export function createAi({ db, provider, models, caps, logger, now = () => new D
     async image(scope: UserScope, subject: string): Promise<Uint8Array> {
       const request = { model: models.image, prompt: imagePrompt(subject), signal: AbortSignal.timeout(TIMEOUT_MS) };
       return (await run(scope, "image", models.image, IMAGE_RESERVE_USD, () => provider.image(request))).bytes;
+    },
+
+    /** Says what a finished image shows. The model looks at the image itself, because it can differ from what was asked for. */
+    async describeImage(scope: UserScope, image: ImageInput, post: string): Promise<string> {
+      const options = { image, timeoutMs: DESCRIBE_TIMEOUT_MS };
+      return (await chat(scope, "image_description", imageDescriptionOutput, { post: post.slice(0, 500) }, options)).text;
     },
 
     async transcribe(scope: UserScope, audio: Uint8Array, format: string): Promise<string> {

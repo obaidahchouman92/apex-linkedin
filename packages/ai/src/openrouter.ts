@@ -67,12 +67,14 @@ export function openRouter(apiKey: string, fetcher: typeof fetch = fetch): AiPro
 
   return {
     live: true,
-    async chat({ model, system, user, schemaName, schema, maxTokens, maxPrice, signal }) {
+    async chat({ model, system, user, image, schemaName, schema, maxTokens, maxPrice, signal }) {
+      const url = image && `data:${image.mimeType};base64,${Buffer.from(image.bytes).toString("base64")}`;
+      const content = url ? [{ type: "text", text: user }, { type: "image_url", image_url: { url } }] : user;
       const body = {
         model,
         messages: [
           { role: "system", content: system },
-          { role: "user", content: user },
+          { role: "user", content },
         ],
         max_tokens: maxTokens,
         response_format: { type: "json_schema", json_schema: { name: schemaName, strict: true, schema } },

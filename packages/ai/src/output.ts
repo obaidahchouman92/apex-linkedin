@@ -1,4 +1,4 @@
-import { type CarouselSpec, carouselSpec, type InfographicSpec, infographicSpec, type Recommendation, type TopicSuggestion } from "@apex/shared";
+import { ALT_TEXT_MAX_LENGTH, type CarouselSpec, carouselSpec, type InfographicSpec, infographicSpec, type Recommendation, type TopicSuggestion } from "@apex/shared";
 import { z } from "zod";
 
 // The shapes that model answers must have. Nothing from a model is used before it passes one of these.
@@ -23,6 +23,7 @@ export const suggestionsOutput = z.strictObject({ suggestions: z.array(line(300)
 export const topicsOutput: z.ZodType<{ topics: TopicSuggestion[] }> = z.strictObject({
   topics: z.array(z.strictObject({ title: line(150), angle: line(400), why: line(300) })).min(1).max(8),
 });
+export const imageDescriptionOutput = z.strictObject({ text: line(ALT_TEXT_MAX_LENGTH) });
 export const replyOutput = z.strictObject({ text: line(1000) });
 export const recommendationsOutput: z.ZodType<{ recommendations: Recommendation[] }> = z.strictObject({
   recommendations: z.array(z.strictObject({ title: line(120), reason: line(400), action: line(400) })).min(1).max(5),

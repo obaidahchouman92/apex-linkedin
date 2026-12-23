@@ -1,10 +1,12 @@
 "use client";
 
-import type { CarouselSpec, DesignSpec, InfographicSpec, PostView } from "@apex/shared";
+import { ALT_TEXT_MAX_LENGTH, type CarouselSpec, type DesignSpec, type InfographicSpec, type PostView } from "@apex/shared";
 import { useState } from "react";
 import { InlineForm } from "../../../../components/inline-form.tsx";
 import { Alert, Button, buttonLink, Card, Field, Loading, TextArea } from "../../../../components/ui.tsx";
 import { api, type ApiResult } from "../../../../lib/api.ts";
+
+const DESCRIBE_LABEL = "Describe it for people who cannot see it";
 
 type Props = { post: PostView; changed: boolean; onDone: () => void };
 
@@ -69,7 +71,7 @@ export function MediaCard({ post, changed, onDone }: Props) {
             }}
           >
             <Field label="Upload a PNG or JPEG" name="file" type="file" accept="image/png,image/jpeg" required className="py-2" />
-            <Field label="Describe it for people who cannot see it" name="altText" maxLength={300} />
+            <Field label={DESCRIBE_LABEL} name="altText" maxLength={ALT_TEXT_MAX_LENGTH} />
             <Button type="submit" variant="secondary" className="self-start">
               Upload
             </Button>
@@ -85,6 +87,33 @@ export function MediaCard({ post, changed, onDone }: Props) {
             </div>
           )}
         </>
+      )}
+      {media?.kind === "image" && !working && (
+        <fieldset className="border-t border-line pt-4">
+          <legend className="sr-only">The image on this post</legend>
+          <p aria-hidden="true" className="mb-3 text-sm text-muted">The image on this post</p>
+          <InlineForm
+            key={media.id}
+            submit="Save description"
+            onSubmit={async (values) => {
+              const result = await api(`${path}/description`, { method: "PUT", body: { revision, altText: values.altText ?? "" } });
+              if (!result.ok) return result.error;
+              onDone();
+            }}
+          >
+            <Field
+              label={DESCRIBE_LABEL}
+              name="altText"
+              defaultValue={media.altText}
+              maxLength={ALT_TEXT_MAX_LENGTH}
+              hint={
+                media.altText
+                  ? "LinkedIn gets this text with the image. Check that it is right."
+                  : "This image has no description yet. LinkedIn gets this text with the image."
+              }
+            />
+          </InlineForm>
+        </fieldset>
       )}
       {media?.spec && !working && (
         <details className="border-t border-line pt-4">

@@ -13,10 +13,13 @@ export type Usage = { costUsd: number | null; inputTokens: number | null; output
 /** US dollars per million tokens. */
 export type Price = { prompt: number; completion: number };
 
+export type ImageInput = { bytes: Uint8Array; mimeType: string };
 export type ChatRequest = {
   model: string;
   system: string;
   user: string;
+  /** An image that the model should look at. */
+  image?: ImageInput;
   schemaName: string;
   schema: object;
   maxTokens: number;

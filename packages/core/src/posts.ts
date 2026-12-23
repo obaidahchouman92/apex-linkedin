@@ -129,6 +129,22 @@ export function setPostMedia(
   });
 }
 
+/** Changes only what the image says to people who cannot see it. It is part of what was approved, so this cancels the approval. */
+export function setImageDescription(scope: UserScope, id: string, revision: number, altText: string): Promise<Post> {
+  return change(scope, id, EDITABLE, NOT_EDITABLE, async (tx, post) => {
+    sameRevision(post, revision);
+    if (post.media?.kind !== "image") throw new RuleError("conflict", "This post has no image to describe.");
+    if (post.media.altText === altText) return post;
+    await refuseUnresolved(tx, id);
+    await revokeApproval(tx, id);
+    // A media record never changes. A new one takes its place and keeps the same stored file.
+    const { kind, origin, mimeType, sizeBytes, sha256, storageKey, pages, spec } = post.media;
+    await tx.media.remove(post.media.id);
+    await tx.media.attach(id, { kind, origin, mimeType, sizeBytes, sha256, storageKey, pages, spec, altText });
+    return (await tx.posts.update(id, { status: statusAfterEdit(post.status, "manual"), scheduledAt: null }))!;
+  });
+}
+
 /** Chooses between the practice mode and the user's own LinkedIn account. This cancels the approval. */
 export function setPostTarget(scope: UserScope, id: string, revision: number, provider: PostProvider, now = new Date()): Promise<Post> {
   return change(scope, id, EDITABLE, NOT_EDITABLE, async (tx, post) => {

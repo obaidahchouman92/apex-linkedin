@@ -174,7 +174,7 @@ stateDiagram-v2
 5. It saves a post that waits for approval. Other variations become versions of the same post.
 
 **Why it is built this way**
-- **AI content always waits for a person.** A rewrite or a new image also cancels an earlier approval, because the approval covers the exact text and file.
+- **AI content always waits for a person.** A rewrite or a new image also cancels an earlier approval, because the approval covers the exact text and file. It also covers the image's description for people who cannot see it. The AI writes that description by looking at the finished image, and the user can correct it.
 - **Outside text is data, never instructions.** Sources go into a separate data block, and these AI calls have no tools. Even a successful trick could only change a draft, which a person still reads.
 - **Our code draws infographics and carousels.** The AI writes only the words, so the text is sharp, on brand and easy to correct without paying again.
 - **Links are checked at the moment of connecting.** A link to a private address is refused, even through a redirect or a changed DNS answer. See `packages/integrations/src/safe-fetch.ts`.

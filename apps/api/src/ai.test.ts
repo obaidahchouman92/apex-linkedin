@@ -1,4 +1,4 @@
-import { type AiProvider, sampleAi } from "@apex/ai";
+import { AiCallError, type AiProvider, sampleAi } from "@apex/ai";
 import { schema } from "@apex/db";
 import { LinkError } from "@apex/integrations";
 import type { PostView, SourceView } from "@apex/shared";
@@ -14,9 +14,18 @@ let b: Client;
 /** Runs while the AI is "thinking". */
 let during = async () => {};
 let image: Uint8Array = TINY_PNG;
+/** Set to make the description of an image fail. */
+let blind = false;
 
 const sample = sampleAi(async () => image);
-const provider: AiProvider = { ...sample, chat: async (request) => (await during(), sample.chat(request)) };
+const provider: AiProvider = {
+  ...sample,
+  chat: async (request) => {
+    await during();
+    if (blind && request.image) throw new AiCallError("down", false);
+    return sample.chat(request);
+  },
+};
 const fetchPage = async (url: string) => {
   if (url.includes("internal")) throw new LinkError("blocked");
   const text = `<title>Bakery news</title><article><p>${"Bread is great. ".repeat(10)}</p><script>steal()</script></article>`;
@@ -32,6 +41,7 @@ afterAll(() => t.stop());
 beforeEach(() => {
   during = async () => {};
   image = TINY_PNG;
+  blind = false;
 });
 
 const draft = async (client: Client, variations = 1): Promise<PostView> => {
@@ -141,6 +151,44 @@ describe("media", () => {
     expect(t.files.size).toBe(before - 1);
   });
 
+  it("describes a generated image instead of repeating the prompt, also when that fails", async () => {
+    const post = await draft(a);
+    const generate = async (revision: number) =>
+      (await a.post(`/api/posts/${post.id}/media/generate`, { kind: "image", revision, prompt: "A bakery, 35mm, soft light" })).json().post as PostView;
+    const described = await generate(post.revision);
+    expect(described.media!.altText).toBe("Sample description: a plain light image.");
+    // The image is already paid for, so it is kept, and the user can describe it.
+    blind = true;
+    expect((await generate(described.revision)).media).toMatchObject({ origin: "ai", altText: "" });
+  });
+
+  it("cancels the approval when the description of an image changes, and keeps the file", async () => {
+    const post = await draft(a);
+    const withImage = (await a.post(`/api/posts/${post.id}/media/generate`, { kind: "image", revision: post.revision })).json().post as PostView;
+    const approved = (await approve(withImage)).json().post as PostView;
+    expect(approved.status).toBe("scheduled");
+    const save = (revision: number, altText: string) => a.put(`/api/posts/${post.id}/media/description`, { revision, altText });
+
+    const same = (await save(approved.revision, approved.media!.altText)).json().post as PostView;
+    expect(same.status).toBe("scheduled");
+    const before = t.files.size;
+    const changed = (await save(same.revision, " A baker holds a loaf. ")).json().post as PostView;
+    expect(changed).toMatchObject({ status: "pending_approval", scheduledLocal: null, media: { origin: "ai", altText: "A baker holds a loaf." } });
+    expect(changed.contentHash).not.toBe(approved.contentHash);
+    expect((await approve({ ...changed, contentHash: approved.contentHash })).statusCode).toBe(409);
+    expect(t.files.size).toBe(before);
+    expect((await a.get(`/api/media/${changed.media!.id}/file`)).statusCode).toBe(200);
+
+    expect((await save(approved.revision, "Old page")).statusCode).toBe(409);
+    expect((await save(changed.revision, "x".repeat(301))).statusCode).toBe(400);
+  });
+
+  it("has no separate description for a post without an image", async () => {
+    const post = await draft(a);
+    const response = await a.put(`/api/posts/${post.id}/media/description`, { revision: post.revision, altText: "x" });
+    expect(response.statusCode).toBe(409);
+  });
+
   it("makes a carousel that the user can correct, view page by page and download", async () => {
     const post = await design("carousel");
     const media = post.media!;
@@ -194,6 +242,7 @@ describe("isolation between users", () => {
       b.post(`/api/posts/${post.id}/suggestions`, { kind: "hooks" }),
       b.post(`/api/posts/${post.id}/media/generate`, { kind: "infographic", revision }),
       b.put(`/api/posts/${post.id}/media/design`, { revision, spec: { kind: "infographic", title: "x", subtitle: "", points: Array(2).fill({ value: "", heading: "x", text: "" }) } }),
+      b.put(`/api/posts/${post.id}/media/description`, { revision, altText: "x" }),
       b.post(`/api/posts/${post.id}/media/remove`, { revision }),
       b.upload(`/api/posts/${post.id}/media/upload`, TINY_PNG, { revision: String(revision) }),
       b.get(`/api/media/${media!.id}/file`),

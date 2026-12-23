@@ -9,6 +9,7 @@ export type MediaKind = "image" | "infographic" | "carousel";
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export const SOURCE_MAX_LENGTH = 50_000;
 export const MAX_SOURCES = 5;
+export const ALT_TEXT_MAX_LENGTH = 300;
 
 const text = (max: number) => z.string().trim().max(max);
 const required = (max: number, message = "Fill in this field.") => text(max).min(1, message);
@@ -56,6 +57,8 @@ export const generateMediaInput = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("infographic"), revision }),
   z.strictObject({ kind: z.literal("carousel"), revision }),
 ]);
+/** Empty is allowed: LinkedIn then gets no description. */
+export const imageDescriptionInput = z.strictObject({ revision, altText: text(ALT_TEXT_MAX_LENGTH) });
 export const designInput = z.strictObject({ revision, spec: designSpec });
 
 /** Whole words only, so "war" does not match "software". */

@@ -23,6 +23,7 @@ const ANSWERS: Record<string, object> = {
   reply_external_post: { text: `${NOTE} This is a good point. What changed first in your team?` },
   reply_connection: { text: `${NOTE} Thank you for connecting. What are you working on at the moment?` },
   reply_message: { text: `${NOTE} Thank you for your message. I will check my calendar and confirm.` },
+  image_description: { text: "Sample description: a plain light image." },
   recommendations: {
     recommendations: [
       { title: "Sample: repeat your best format", reason: "Sample answer", action: "Write one more post in the format that did best." },

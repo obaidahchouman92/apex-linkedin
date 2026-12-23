@@ -16,7 +16,7 @@ Laptop with Windows, 23 December 2026:
 
 | Check | Result |
 |---|---|
-| Offline tests | 298 of 298 passed, in 29 files |
+| Offline tests | 302 of 302 passed, in 29 files |
 | Types and lint | No errors |
 | Production build | Works |
 

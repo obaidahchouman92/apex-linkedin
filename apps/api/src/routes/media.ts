@@ -1,8 +1,8 @@
 import type { Ai } from "@apex/ai";
-import { editablePost, RuleError, setPostMedia } from "@apex/core";
+import { editablePost, RuleError, setImageDescription, setPostMedia } from "@apex/core";
 import type { Post, UserScope } from "@apex/db";
 import { detectUpload, type FileStorage, runHeavy } from "@apex/integrations";
-import { type DesignSpec, designInput, generateMediaInput, revisionInput } from "@apex/shared";
+import { ALT_TEXT_MAX_LENGTH, type DesignSpec, designInput, generateMediaInput, imageDescriptionInput, revisionInput } from "@apex/shared";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { HttpError, idParam, parse } from "../errors.ts";
 import { pageKey, removeFiles, saveFiles } from "../media-files.ts";
@@ -33,6 +33,16 @@ export function mediaRoutes(app: FastifyInstance, { ai, storage }: { ai: Ai; sto
       : { ...common, mimeType: "image/png", bytes: pages[0]! };
   }
 
+  /** The image is already made and paid for, so it is kept without a description when this fails. The user can add one. */
+  async function describe(scope: UserScope, image: { bytes: Uint8Array; mimeType: string }, post: Post): Promise<string> {
+    try {
+      return await ai.describeImage(scope, image, post.body);
+    } catch (error) {
+      if (error instanceof RuleError) return "";
+      throw error;
+    }
+  }
+
   const editable = (scope: UserScope, request: FastifyRequest, revision: number) =>
     editablePost(scope, idParam(request.params), revision);
 
@@ -42,7 +52,7 @@ export function mediaRoutes(app: FastifyInstance, { ai, storage }: { ai: Ai; sto
     const post = await editable(scope, request, parse(revisionInput, { revision: Number(fields.revision) }).revision);
     const upload = await detectUpload(bytes);
     if (upload?.kind !== "image") throw new HttpError(422, "Use a PNG or JPEG image.");
-    const altText = (fields.altText ?? "").trim().slice(0, 300);
+    const altText = (fields.altText ?? "").trim().slice(0, ALT_TEXT_MAX_LENGTH);
     return attach(request, post, { kind: "image", origin: "upload", mimeType: upload.mimeType, altText, spec: null, bytes });
   });
 
@@ -57,8 +67,16 @@ export function mediaRoutes(app: FastifyInstance, { ai, storage }: { ai: Ai; sto
     // The answer comes from outside, so it is checked like an upload.
     const found = await detectUpload(bytes);
     if (found?.kind !== "image") throw new RuleError("unavailable", "The AI service did not return a usable image. Try again.");
-    const altText = input.prompt.slice(0, 300);
-    return attach(request, post, { kind: "image", origin: "ai", mimeType: found.mimeType, altText, spec: null, bytes });
+    const { mimeType } = found;
+    const altText = await describe(scope, { bytes, mimeType }, post);
+    return attach(request, post, { kind: "image", origin: "ai", mimeType, altText, spec: null, bytes });
+  });
+
+  app.put("/api/posts/:id/media/description", async (request) => {
+    const { scope } = request.requireUser();
+    const { revision, altText } = parse(imageDescriptionInput, request.body);
+    const post = await setImageDescription(scope, idParam(request.params), revision, altText);
+    return { post: postView(post, await scope.account.timeZone()) };
   });
 
   /** Draws the infographic or carousel again with text that the user corrected. No AI is used. */

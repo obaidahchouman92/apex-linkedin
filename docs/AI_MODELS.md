@@ -5,7 +5,7 @@ All AI calls go through OpenRouter, from the API only. The code is in `packages/
 | Task | Default model | Price | Why | Variable |
 |---|---|---|---|---|
 | Drafts, rewrites, replies, comments and messages | `anthropic/claude-sonnet-5.6` | $2 in, $10 out per million tokens | Text quality matters most here | `AI_MODEL_WRITING` |
-| Topics, hooks, calls to action, text for designs, recommendations, the assistant | `anthropic/claude-haiku-5.5` | $0.10 in, $0.50 out per million tokens | Short, structured answers. About 20 times cheaper | `AI_MODEL_LIGHT` |
+| Topics, hooks, calls to action, text for designs, descriptions of images, recommendations, the assistant | `anthropic/claude-haiku-5.5` | $0.10 in, $0.50 out per million tokens | Short, structured answers. About 20 times cheaper | `AI_MODEL_LIGHT` |
 | Images | `black-forest-labs/flux-3-image-klein` | about $0.01 per image | Low price. Our images contain no text | `AI_MODEL_IMAGE` |
 | Voice to text | `mistralai/voxtral-mini-transcribe-3-1` | about $0.0035 per minute | Low price, and a provider that keeps no data | `AI_MODEL_TRANSCRIPTION` |
 
@@ -19,6 +19,10 @@ All AI calls go through OpenRouter, from the API only. The code is in `packages/
 - **Checked answers:** every text answer must match a fixed shape. If it does not, we ask once more, then show an error.
 - **Versioned prompts:** all prompts are in `packages/ai/src/prompts.ts`, and each request stores the prompt version.
 
+## Descriptions of images
+
+After an image is made, the light model looks at the image itself and writes a short description for people who cannot see it. We do not use the image prompt, because it says what was asked for and not what the image shows. If this step fails, the image is kept and the description stays empty for the user to fill in. A replacement for `AI_MODEL_LIGHT` must therefore accept images.
+
 ## The assistant
 
 - One question can lead to at most five requests: four rounds of looking things up, then the answer. Each one is counted against the daily caps.
@@ -27,7 +31,7 @@ All AI calls go through OpenRouter, from the API only. The code is in `packages/
 
 ## Not checked yet
 
-The quality of the answers has not been compared between models. Topics, hooks and calls to action have not been recorded with a real model.
+The quality of the answers has not been compared between models. Topics, hooks, calls to action and descriptions of images have not been recorded with a real model.
 
 ## Live checks
 

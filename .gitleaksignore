@@ -1,0 +1,7 @@
+# Reviewed false positives. Each entry covers one line in one commit, so new findings are still reported.
+# A placeholder, not a key.
+87e64b2a9ae5f659522ae232af45e5691d04cde7:.env.example:generic-api-key:35
+# The name of a function.
+87e64b2a9ae5f659522ae232af45e5691d04cde7:apps/api/src/app.ts:linkedin-client-id:16
+# A test value that is wrong on purpose. It decodes to "too short".
+87e64b2a9ae5f659522ae232af45e5691d04cde7:packages/config/src/config.test.ts:generic-api-key:76

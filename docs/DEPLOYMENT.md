@@ -33,9 +33,9 @@ Create three services from the same GitHub repository. Leave **Root Directory** 
 | `APP_URL` | – | `https://${{web.RAILWAY_PUBLIC_DOMAIN}}` | same as api |
 | `AUTH_SECRET` | – | generated, see below | – |
 | `RECOVERY_CODE_KEY` | – | generated, see below | – |
-| `RESEND_API_KEY` | – | send-only key from Resend | same as api |
+| `RESEND_API_KEY` | – | send-only key from Resend | `${{api.RESEND_API_KEY}}` |
 | `EMAIL_FROM` | – | `APEX LinkedIn <no-reply@your-email-subdomain>` | same as api |
-| `ALERT_EMAIL_TO` | – | address that receives alerts | same as api |
+| `ALERT_EMAIL_TO` | – | address that receives alerts | `${{api.ALERT_EMAIL_TO}}` |
 | `OPENROUTER_API_KEY` | – | key with a credit limit | – |
 | `AI_DAILY_CAP_USER_USD` | – | optional, `2` if empty | – |
 | `AI_DAILY_CAP_APP_USD` | – | optional, `5` if empty | – |

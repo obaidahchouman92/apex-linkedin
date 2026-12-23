@@ -45,25 +45,25 @@ Numbers follow the sections of the project brief.
 | 2.7b | All listed subjects | Read-only tools and a help guide | Real | The brief's four example questions | Not started | |
 | 2.7c | OpenRouter, permission checks, history, follow-ups | Server injects the user ID; conversations stored | Real | Cross-user tool test | Not started | |
 | 2.7d | Grounded, isolated, no secrets | Safe fields and source labels only | Real | Injection and missing-data tests | Not started | |
-| 2.8a | Register, login, verify, reset | Better Auth and email API | Real | Integration tests | Not started | |
-| 2.8b | Authenticator 2FA, QR, recovery codes | Better Auth with reuse protection and hashed codes | Real | Reuse tests | Not started | |
-| 2.8c | Enable or disable 2FA after identity check | Password, and a valid code to disable | Real | Re-authentication tests | Not started | |
-| 2.8d | Hashing, brute force, rate limits, sessions | Argon2id, Redis limits, session list and revoke | Real | Limit and revocation tests | Not started | |
-| 2.8e | Data isolation; auth hosted on Railway | User-scoped data layer, own PostgreSQL | Real | Cross-user suite | Not started | |
+| 2.8a | Register, login, verify, reset | Better Auth and email API | Real | Integration tests | In progress | `apps/api/src/auth.test.ts`, checked in the browser locally; real email delivery not tested |
+| 2.8b | Authenticator 2FA, QR, recovery codes | Better Auth with reuse protection and hashed codes | Real | Reuse tests | In progress | `auth.test.ts` (code reuse, simultaneous use, hashed recovery codes); not tested with a phone |
+| 2.8c | Enable or disable 2FA after identity check | Password, and a valid code to disable | Real | Re-authentication tests | Working | `auth.test.ts`: "needs both the password and a valid code to turn off" |
+| 2.8d | Hashing, brute force, rate limits, sessions | Argon2id, Redis limits, session list and revoke | Real | Limit and revocation tests | In progress | `auth.test.ts`, `limits.test.ts`; real Redis test `limits.int.test.ts` runs in CI, not yet run |
+| 2.8e | Data isolation; auth hosted on Railway | User-scoped data layer, own PostgreSQL | Real | Cross-user suite | In progress | `auth.test.ts`: "isolation and request checks"; not deployed |
 
 ## Technical
 
 | # | Requirement | Approach | Planned proof | Status | Evidence |
 |---|---|---|---|---|---|
-| 3.1a | Everything on Railway | Public web; private API, worker, PostgreSQL and Redis | Deployment check | In progress | Images and steps written, not deployed |
+| 3.1a | Everything on Railway | Public web; private API, worker, PostgreSQL and Redis | Deployment check | In progress | Both images build in CI and do not run as root; not deployed |
 | 3.1b | OpenRouter | One server-side client | Code search | Not started | |
 | 3.1c | Evaluate Postiz | `docs/decisions/001-publishing.md` | Document | Working | `docs/decisions/001-publishing.md` |
 | 3.1d | Own jobs and scheduling | BullMQ and our worker | Reconciliation test | Not started | |
-| 3.1e | GitHub | Private repository with CI | CI run | In progress | CI written, not run |
-| 3.2a | APEX branding | One theme file | Visual review | In progress | `apps/web/app/globals.css` |
-| 3.2b | Responsive, consistent, clear navigation | Shared components | Browser checks at 3 sizes | Not started | |
-| 3.2c | Loading, success, error, empty states | Shared state components | Browser checks | Not started | |
-| 3.3a | Credentials, storage, modules, migrations | Validated config, bucket, packages, Drizzle | Startup and migration tests | In progress | `config.test.ts`, `db.test.ts` |
+| 3.1e | GitHub | Private repository with CI | CI run | Working | CI green on commit `7999a03` (reported by the owner) |
+| 3.2a | APEX branding | One theme file | Visual review | In progress | Sign-in, dashboard and security pages checked in the browser |
+| 3.2b | Responsive, consistent, clear navigation | Shared components | Browser checks at 3 sizes | In progress | Checked at phone and desktop widths |
+| 3.2c | Loading, success, error, empty states | Shared state components | Browser checks | In progress | `components/ui.tsx`, used on the security page |
+| 3.3a | Credentials, storage, modules, migrations | Validated config, bucket, packages, Drizzle | Startup and migration tests | In progress | `config.test.ts`, `db.test.ts`, `db.int.test.ts` on PostgreSQL 18 in CI |
 | 3.3b | Jobs, retries, logging, monitoring | Redacted logs, health, heartbeat, email alerts | Redaction, alert and health tests | In progress | Redaction, health and heartbeat tests |
 | 3.3c | Tests, cost-efficient models | Test suite; model and cost per request | CI, `docs/AI_MODELS.md` | Not started | |
 | 3.3d | Private networking, separate environments | Two Railway environments | Configuration checklist | In progress | `docs/DEPLOYMENT.md` |

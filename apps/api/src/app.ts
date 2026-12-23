@@ -1,11 +1,42 @@
+import { type Auth, CLIENT_IP_HEADER } from "@apex/auth";
 import type { Logger } from "@apex/config";
-import Fastify, { type FastifyBaseLogger, LogController } from "fastify";
+import { type Db, type UserScope, userScope } from "@apex/db";
+import rateLimit from "@fastify/rate-limit";
+import Fastify, { type FastifyBaseLogger, type FastifyRequest, LogController } from "fastify";
+import type { Redis } from "ioredis";
+import { accountRoutes } from "./routes/account.ts";
+import { authRoutes } from "./routes/auth.ts";
 
 export type AppDeps = {
   logger: Logger;
   /** Each check rejects when its service cannot be used. */
   checks: Record<string, () => Promise<void>>;
+  db: Db;
+  auth: Auth;
+  appUrl: string;
+  /** Without Redis, request counts stay in memory. Laptop and tests only. */
+  redis?: Redis;
 };
+
+type SessionUser = NonNullable<Awaited<ReturnType<Auth["api"]["getSession"]>>>["user"];
+export type SignedIn = { user: SessionUser; sessionId: string; scope: UserScope };
+
+declare module "fastify" {
+  interface FastifyRequest {
+    signedIn: SignedIn | null;
+    /** Returns the verified user, or answers 401. */
+    requireUser(): SignedIn;
+  }
+}
+
+export class HttpError extends Error {
+  constructor(
+    readonly statusCode: number,
+    readonly publicMessage: string,
+  ) {
+    super(publicMessage);
+  }
+}
 
 const CHECK_TIMEOUT_MS = 3_000;
 
@@ -17,7 +48,7 @@ function withTimeout(check: Promise<void>): Promise<void> {
   return Promise.race([check, timeout]).finally(() => clearTimeout(timer));
 }
 
-export function buildApp({ logger, checks }: AppDeps) {
+export async function buildApp({ logger, checks, db, auth, appUrl, redis }: AppDeps) {
   const app = Fastify({
     loggerInstance: logger as FastifyBaseLogger,
     bodyLimit: 1_048_576,
@@ -26,7 +57,9 @@ export function buildApp({ logger, checks }: AppDeps) {
 
   // Users get a generic message. Details go to the redacted log.
   app.setErrorHandler((error, request, reply) => {
+    if (error instanceof HttpError) return reply.code(error.statusCode).send({ error: error.publicMessage });
     const status = (error as { statusCode?: number }).statusCode ?? 500;
+    if (status === 429) return reply.code(429).send({ error: "Too many requests. Try again shortly." });
     if (status >= 500) request.log.error({ err: error }, "request failed");
     return reply.code(status).send({ error: status >= 500 ? "Something went wrong." : "The request is not valid." });
   });
@@ -46,6 +79,43 @@ export function buildApp({ logger, checks }: AppDeps) {
     );
     const healthy = results.every(Boolean);
     return reply.code(healthy ? 200 : 503).send({ status: healthy ? "ok" : "unavailable" });
+  });
+
+  await app.register(async (api) => {
+    await api.register(rateLimit, {
+      max: 300,
+      timeWindow: "1 minute",
+      ...(redis ? { redis } : {}),
+      keyGenerator: (request: FastifyRequest) => String(request.headers[CLIENT_IP_HEADER] ?? "unknown"),
+    });
+
+    // A browser always sends Origin with a change. Another site cannot fake ours, which blocks CSRF.
+    api.addHook("onRequest", async (request) => {
+      if (request.method !== "GET" && request.headers.origin !== appUrl) {
+        throw new HttpError(403, "This request is not allowed.");
+      }
+    });
+
+    api.decorateRequest("signedIn", null);
+    api.decorateRequest("requireUser", function (this: FastifyRequest) {
+      if (!this.signedIn) throw new HttpError(401, "Sign in to continue.");
+      return this.signedIn;
+    });
+    api.addHook("preHandler", async (request) => {
+      if (request.url.startsWith("/api/auth/") || !request.headers.cookie) return;
+      const found = await auth.api.getSession({
+        headers: new Headers({ cookie: request.headers.cookie }),
+        // Sessions end 7 days after sign-in. Extending them here would lose the new cookie.
+        query: { disableRefresh: true },
+      });
+      if (found) {
+        request.signedIn = { user: found.user, sessionId: found.session.id, scope: userScope(db, found.user.id) };
+      }
+    });
+    api.addHook("onSend", async (_request, reply) => void reply.header("cache-control", "no-store"));
+
+    authRoutes(api, auth, appUrl);
+    accountRoutes(api);
   });
 
   return app;

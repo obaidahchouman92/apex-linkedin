@@ -2,7 +2,19 @@
 @import "../../../docs/brand/tokens.css";
 @import "tailwindcss";
 
+/* APEX has no published status colours, so these are ours. All pass contrast on white and on their tint. */
+:root {
+  --app-danger: #a3231f;
+  --app-danger-tint: #fdf1f0;
+  --app-success: #17663a;
+  --app-success-tint: #effaf3;
+}
+
 @theme inline {
+  --color-danger: var(--app-danger);
+  --color-danger-tint: var(--app-danger-tint);
+  --color-success: var(--app-success);
+  --color-success-tint: var(--app-success-tint);
   --color-ink: var(--apex-ink);
   --color-navy: var(--apex-navy);
   --color-link: var(--apex-blue-dark);

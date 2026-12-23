@@ -11,7 +11,17 @@ const data = {
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
 };
 
-export const apiSchema = z.object({ ...base, ...data });
+/** Settings for accounts and email. Only the API needs them. */
+const auth = {
+  /** Public address of the web app, with no path. */
+  APP_URL: z.url({ protocol: /^https$/ }).refine((value) => new URL(value).pathname === "/"),
+  AUTH_SECRET: z.string().min(32),
+  RECOVERY_CODE_KEY: z.string().min(32),
+  RESEND_API_KEY: z.string().min(10),
+  EMAIL_FROM: z.string().min(5),
+};
+
+export const apiSchema = z.object({ ...base, ...data, ...auth });
 export const workerSchema = z.object({ ...base, ...data });
 export const migrateSchema = z.object({ DATABASE_URL: data.DATABASE_URL });
 

@@ -1,3 +1,4 @@
+import { createAuth, redisLimiter, resendSender } from "@apex/auth";
 import { apiSchema, createLogger, loadConfig } from "@apex/config";
 import { connect, pingDb } from "@apex/db";
 import { Redis } from "ioredis";
@@ -10,8 +11,23 @@ const { db, close } = connect(config.DATABASE_URL, (err) => logger.error({ err }
 const redis = new Redis(config.REDIS_URL, { family: 0, maxRetriesPerRequest: 1 });
 redis.on("error", (err) => logger.error({ err }, "redis connection error"));
 
-const app = buildApp({
+const appUrl = new URL(config.APP_URL).origin;
+const auth = createAuth({
+  db,
+  appUrl,
+  secret: config.AUTH_SECRET,
+  recoveryCodeKey: config.RECOVERY_CODE_KEY,
+  limiter: redisLimiter(redis),
+  email: resendSender(config.RESEND_API_KEY, config.EMAIL_FROM),
   logger,
+});
+
+const app = await buildApp({
+  logger,
+  db,
+  auth,
+  appUrl,
+  redis,
   checks: {
     database: () => pingDb(db),
     redis: async () => void (await redis.ping()),

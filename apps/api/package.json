@@ -4,7 +4,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.ts src/migrate.ts --bundle --platform=node --format=esm --target=node26 --packages=external --alias:@apex/config=../../packages/config/src/index.ts --alias:@apex/db=../../packages/db/src/index.ts --outdir=dist"
+    "build": "esbuild src/main.ts src/migrate.ts --bundle --platform=node --format=esm --target=node26 --packages=external --alias:@apex/config=../../packages/config/src/index.ts --alias:@apex/db=../../packages/db/src/index.ts --alias:@apex/auth=../../packages/auth/src/index.ts --outdir=dist"
   },
-  "dependencies": { "@apex/config": "0.0.0", "@apex/db": "0.0.0", "fastify": "5.12.10", "ioredis": "6.2.0" }
+  "dependencies": {
+    "@apex/auth": "0.0.0",
+    "@apex/config": "0.0.0",
+    "@apex/db": "0.0.0",
+    "fastify": "5.12.10",
+    "ioredis": "6.2.0",
+    "@fastify/rate-limit": "11.3.0",
+    "better-auth": "1.7.31",
+    "@better-auth/utils": "0.5.3",
+    "@node-rs/argon2": "2.2.2",
+    "drizzle-orm": "0.45.4"
+  }
 }

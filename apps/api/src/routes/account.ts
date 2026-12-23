@@ -1,0 +1,39 @@
+import type { FastifyInstance } from "fastify";
+
+export function accountRoutes(app: FastifyInstance) {
+  app.get("/api/me", async (request) => {
+    const { user } = request.requireUser();
+    return {
+      name: user.name,
+      email: user.email,
+      twoFactorEnabled: user.twoFactorEnabled ?? false,
+      isDemo: user.isDemo ?? false,
+      timeZone: user.timeZone ?? "UTC",
+    };
+  });
+
+  app.get("/api/sessions", async (request) => {
+    const { scope, sessionId } = request.requireUser();
+    const sessions = await scope.sessions.list();
+    return { sessions: sessions.map((session) => ({ ...session, current: session.id === sessionId })) };
+  });
+
+  app.delete<{ Params: { id: string } }>("/api/sessions/:id", async (request, reply) => {
+    const { scope } = request.requireUser();
+    if (!(await scope.sessions.revoke(request.params.id))) return reply.code(404).send({ error: "Not found." });
+    await scope.audit.record("session_revoked");
+    return reply.code(204).send();
+  });
+
+  app.delete("/api/sessions", async (request) => {
+    const { scope, sessionId } = request.requireUser();
+    const revoked = await scope.sessions.revokeOthers(sessionId);
+    if (revoked > 0) await scope.audit.record("other_sessions_revoked");
+    return { revoked };
+  });
+
+  app.get("/api/activity", async (request) => {
+    const { scope } = request.requireUser();
+    return { events: await scope.audit.list() };
+  });
+}

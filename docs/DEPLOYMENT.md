@@ -30,8 +30,27 @@ Create three services from the same GitHub repository. Leave **Root Directory** 
 | `APP_ENV` | – | `development` or `production` | same as api |
 | `DATABASE_URL` | – | `${{Postgres.DATABASE_URL}}` | `${{Postgres.DATABASE_URL}}` |
 | `REDIS_URL` | – | `${{Redis.REDIS_URL}}` | `${{Redis.REDIS_URL}}` |
+| `APP_URL` | – | `https://${{web.RAILWAY_PUBLIC_DOMAIN}}` | – |
+| `AUTH_SECRET` | – | generated, see below | – |
+| `RECOVERY_CODE_KEY` | – | generated, see below | – |
+| `RESEND_API_KEY` | – | send-only key from Resend | – |
+| `EMAIL_FROM` | – | `APEX LinkedIn <no-reply@your-email-subdomain>` | – |
 
-The names `api`, `Postgres` and `Redis` must match the service names in the project. Use `DATABASE_URL`, never `DATABASE_PUBLIC_URL`.
+The names `web`, `api`, `Postgres` and `Redis` must match the service names in the project. Use `DATABASE_URL`, never `DATABASE_PUBLIC_URL`.
+
+### Generated values
+
+Run this once for each value. It copies a random value to the clipboard without showing it. Paste it into Railway.
+
+```powershell
+node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64url'))" | Set-Clipboard
+```
+
+- Use a different value for each variable and each environment.
+- Changing `AUTH_SECRET` signs everyone out and makes stored 2FA secrets unreadable.
+- Changing `RECOVERY_CODE_KEY` makes every existing recovery code invalid.
+
+The API does not start until all of its variables are set. Its log names a missing variable but never shows a value.
 
 ## Check
 

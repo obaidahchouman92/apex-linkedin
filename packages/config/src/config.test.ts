@@ -6,6 +6,11 @@ const valid = {
   PORT: "4000",
   DATABASE_URL: "postgresql://user:pw@db.internal:5432/app",
   REDIS_URL: "redis://default:pw@redis.internal:6379",
+  APP_URL: "https://app.example.com",
+  AUTH_SECRET: "a".repeat(32),
+  RECOVERY_CODE_KEY: "b".repeat(32),
+  RESEND_API_KEY: "placeholder-key",
+  EMAIL_FROM: "APEX <no-reply@mail.example.com>",
 };
 
 describe("loadConfig", () => {
@@ -16,6 +21,11 @@ describe("loadConfig", () => {
   it("fails closed when a variable is missing or empty", () => {
     expect(() => loadConfig(apiSchema, { ...valid, REDIS_URL: "" })).toThrow(ConfigError);
     expect(() => loadConfig(apiSchema, {})).toThrow(/APP_ENV.*PORT.*DATABASE_URL.*REDIS_URL/);
+  });
+
+  it("requires HTTPS and long secrets", () => {
+    expect(() => loadConfig(apiSchema, { ...valid, APP_URL: "http://app.example.com" })).toThrow(/APP_URL/);
+    expect(() => loadConfig(apiSchema, { ...valid, AUTH_SECRET: "short" })).toThrow(/AUTH_SECRET/);
   });
 
   it("names the variable but never shows its value", () => {

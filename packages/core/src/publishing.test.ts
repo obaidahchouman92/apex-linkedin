@@ -349,6 +349,28 @@ describe("alerts", () => {
     expect(outbox).toHaveLength(16);
   });
 
+  it("sends at most forty a day, and still sends summaries", async () => {
+    for (let hour = 0; hour < 6; hour += 1) {
+      await handle.db.insert(schema.alertLog).values(
+        Array.from({ length: 10 }, (_, i) => ({ kind: "publication_failed" as const, key: `d${hour}-${i}`, reference: "r", createdAt: clock })),
+      );
+      await sendPublicationAlerts(alerts());
+      later(3_700_000);
+    }
+    const summaries = outbox.filter((mail) => mail.subject.includes("more publications"));
+    expect(outbox.length - summaries.length).toBe(40);
+    expect(summaries).toHaveLength(2);
+  });
+
+  it("sends nothing about simulated failures in the demo account", async () => {
+    const demo = await addUser(handle.db, true);
+    const post = await approvedPost(demo, "Demo #mock-fail", clock);
+    await publishDuePost({ db: handle.db, publishers: { mock: mockLinkedIn() }, now }, post.id);
+    expect((await demo.posts.get(post.id))?.status).toBe("failed");
+    await sendPublicationAlerts(alerts());
+    expect(outbox).toHaveLength(0);
+  });
+
   it("reports a stopped worker, repeats after six hours, and reports recovery once", async () => {
     const started = new Date(clock.getTime() - 3_600_000);
     const check = () => checkWorker(alerts(), started);

@@ -31,6 +31,11 @@ async function findChallengedUserId(ctx: HookContext): Promise<string | null> {
   return challenge && challenge.expiresAt > new Date() ? challenge.value : null;
 }
 
+/** Emails to one address, and new accounts from one network. Emails cost money and share one daily quota with our alerts. */
+export const MAIL_LIMIT = { window: 60 * 60, max: 5 };
+const SIGN_UP_LIMIT = { window: 60 * 60, max: 20 };
+export const mailLimitKey = (email: string) => `mail:${email.trim().toLowerCase().slice(0, 254)}`;
+
 /** Rules that Better Auth does not include. See docs/WALKTHROUGH.md. */
 export function securityPlugin({ db, limiter, recoveryCodeKey, delay }: Options) {
   const pause = delay ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
@@ -111,6 +116,15 @@ export function securityPlugin({ db, limiter, recoveryCodeKey, delay }: Options)
             if (!allowed.safeParse(ctx.body).success) {
               throw new APIError("BAD_REQUEST", { code: "INVALID_INPUT", message: "Check your name and email address." });
             }
+            const ip = ctx.headers?.get(CLIENT_IP_HEADER) ?? "unknown";
+            const signUps = await limiter.consume(`signup:${ip}`, SIGN_UP_LIMIT);
+            if (!signUps.allowed) {
+              throw new APIError(
+                "TOO_MANY_REQUESTS",
+                { code: "TOO_MANY_ATTEMPTS", message: "Too many attempts. Try again later." },
+                { "Retry-After": String(signUps.retryAfter) },
+              );
+            }
           }),
         },
         {
@@ -137,8 +151,7 @@ export function securityPlugin({ db, limiter, recoveryCodeKey, delay }: Options)
           // Limits emails sent to one address. The response stays the same, so it reveals nothing.
           matcher: (ctx) => ctx.path === "/request-password-reset" || ctx.path === "/send-verification-email",
           handler: createAuthMiddleware(async (ctx) => {
-            const email = field(ctx, "email").trim().toLowerCase().slice(0, 254);
-            const result = await limiter.consume(`mail:${email}`, { window: 60 * 60, max: 5 });
+            const result = await limiter.consume(mailLimitKey(field(ctx, "email")), MAIL_LIMIT);
             if (!result.allowed) return ctx.json({ status: true });
           }),
         },

@@ -8,7 +8,7 @@ import { twoFactor } from "better-auth/plugins/two-factor";
 import { type EmailSender, existingAccountMessage, resetPasswordMessage, verifyEmailMessage } from "./email.ts";
 import type { Limiter } from "./limiter.ts";
 import { recoveryCodeStorage } from "./recovery-codes.ts";
-import { CLIENT_IP_HEADER, securityPlugin, VERIFY_EMAIL_PREFIX } from "./security-plugin.ts";
+import { CLIENT_IP_HEADER, MAIL_LIMIT, mailLimitKey, securityPlugin, VERIFY_EMAIL_PREFIX } from "./security-plugin.ts";
 
 export type AuthOptions = {
   db: Db;
@@ -24,6 +24,11 @@ export type AuthOptions = {
 
 // OWASP's recommended minimum for Argon2id: 19 MiB, 2 passes, 1 lane. Algorithm 2 is Argon2id.
 const ARGON2 = { algorithm: 2, memoryCost: 19_456, timeCost: 2, parallelism: 1 } as const;
+
+/** The shared demo account. The domain is reserved for examples, so it never receives email. */
+export const DEMO_EMAIL = "demo@example.com";
+
+export const hashPassword = (password: string) => hash(password, ARGON2);
 
 export function createAuth(options: AuthOptions) {
   const { db, appUrl, secret, recoveryCodeKey, limiter, email, logger } = options;
@@ -67,7 +72,7 @@ export function createAuth(options: AuthOptions) {
       resetPasswordTokenExpiresIn: 30 * 60,
       revokeSessionsOnPasswordReset: true,
       password: {
-        hash: (password) => hash(password, ARGON2),
+        hash: hashPassword,
         verify: ({ hash: stored, password }) => verify(stored, password),
       },
       sendResetPassword: async ({ user, token }) => {
@@ -75,7 +80,12 @@ export function createAuth(options: AuthOptions) {
         sendInBackground(resetPasswordMessage(user.email, appUrl, token));
       },
       onPasswordReset: async ({ user }) => userScope(db, user.id).audit.record("password_reset"),
-      onExistingUserSignUp: async ({ user }) => sendInBackground(existingAccountMessage(user.email, appUrl)),
+      onExistingUserSignUp: async ({ user }) => {
+        if ((user as { isDemo?: boolean }).isDemo) return;
+        // Shares its limit with the other emails to this address, so nobody can fill an inbox through this form.
+        if (!(await limiter.consume(mailLimitKey(user.email), MAIL_LIMIT)).allowed) return;
+        sendInBackground(existingAccountMessage(user.email, appUrl));
+      },
     },
     emailVerification: {
       sendOnSignUp: true,

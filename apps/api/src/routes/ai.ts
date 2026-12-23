@@ -5,7 +5,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { HttpError, idParam, parse } from "../errors.ts";
 import { postView } from "./posts.ts";
 
-/** Shared by all routes that cost money, and counted per user after sign-in. */
+/** Shared by all routes that cost money, storage or a lot of work, and counted per user after sign-in. */
 export const aiLimit = {
   config: {
     rateLimit: {

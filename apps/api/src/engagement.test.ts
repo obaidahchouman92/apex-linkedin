@@ -87,7 +87,7 @@ describe("assistant", () => {
 
   it("saves the conversation and continues it", async () => {
     const first = (await ask(a, "What is planned?")).json();
-    expect(first.messages).toMatchObject([{ role: "user" }, { role: "assistant", sources: ["Schedule"] }]);
+    expect(first.messages).toMatchObject([{ role: "user" }, { role: "assistant", sources: ["Calendar"] }]);
     expect((await ask(a, "And later?", first.conversationId)).json().conversationId).toBe(first.conversationId);
     const { messages } = (await a.get(`/api/assistant/conversations/${first.conversationId}`)).json();
     expect(messages.map((message: { role: string }) => message.role)).toEqual(["user", "assistant", "user", "assistant"]);

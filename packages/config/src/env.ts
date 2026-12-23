@@ -89,6 +89,8 @@ export const workerSchema = z
     requireAll(env, ["LINKEDIN_TOKEN_KEY", "LINKEDIN_PUBLISH_ALLOWLIST", ...Object.keys(bucket)], context);
   });
 export const migrateSchema = z.object({ DATABASE_URL: data.DATABASE_URL });
+/** Creates or resets the shared demo account. */
+export const demoSchema = z.object({ DATABASE_URL: data.DATABASE_URL, DEMO_PASSWORD: z.string().min(12).max(128), ...bucket });
 
 /** Lists only variable names. Values must never appear in an error or a log. */
 export class ConfigError extends Error {

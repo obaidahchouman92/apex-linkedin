@@ -72,7 +72,7 @@ export const TOOLS: Record<string, Tool> = {
     return post ? { ...summary(post, await scope.account.timeZone()), text: post.body } : { note: "This post does not exist." };
   }),
 
-  get_schedule: tool("Schedule", "Posts scheduled for the next 60 days, and how many posts are drafts or wait for approval.", nothing, async (_, { scope, now }) => {
+  get_schedule: tool("Calendar", "Posts scheduled for the next 60 days, and how many posts are drafts or wait for approval.", nothing, async (_, { scope, now }) => {
     const timeZone = await scope.account.timeZone();
     const posts = await scope.posts.between(now, new Date(now.getTime() + 60 * 86_400_000));
     const total = async (status: "draft" | "pending_approval") => (await scope.posts.list({ status, offset: 0 })).total;

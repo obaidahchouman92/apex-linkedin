@@ -1,5 +1,5 @@
 import { memoryLimiter } from "@apex/auth";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PASSWORD, startTestApp, type TestApp } from "./test-helpers.ts";
 
 let t: TestApp;
@@ -54,4 +54,37 @@ it("allows requests again after the window ends", async () => {
   expect(await limiter.consume("k", rule)).toMatchObject({ allowed: false, retryAfter: 10 });
   now = 10_000;
   expect((await limiter.consume("k", rule)).allowed).toBe(true);
+});
+
+describe("emails and storage", () => {
+  it("sends only a few emails to one address, whatever the sign-up form is used for", async () => {
+    const t = await startTestApp();
+    await t.register("victim@example.com");
+    for (let i = 0; i < 8; i += 1) {
+      const response = await t.browser().auth("sign-up/email", { name: "X", email: "victim@example.com", password: PASSWORD });
+      expect(response.statusCode).toBe(200);
+    }
+    // One confirmation, and at most five notices.
+    expect(t.outbox.filter((mail) => mail.to === "victim@example.com")).toHaveLength(6);
+    await t.stop();
+  }, 30_000);
+
+  it("limits new accounts from one network, but not from another", async () => {
+    const t = await startTestApp();
+    const signUp = (ip: string, i: number) => t.browser(ip).auth("sign-up/email", { name: "X", email: `new${i}@example.com`, password: PASSWORD });
+    for (let i = 0; i < 20; i += 1) expect((await signUp("203.0.113.9", i)).statusCode).toBe(200);
+    expect((await signUp("203.0.113.9", 20)).statusCode).toBe(429);
+    expect((await signUp("203.0.113.10", 21)).statusCode).toBe(200);
+    await t.stop();
+  }, 30_000);
+
+  it("limits uploads per user", async () => {
+    const t = await startTestApp();
+    const client = await t.signedInUser("uploads@example.com");
+    const { post } = (await client.post("/api/posts", { body: "Text" })).json();
+    const upload = () => client.upload(`/api/posts/${post.id}/media/upload`, Buffer.from("no image"), { revision: "1" });
+    for (let i = 0; i < 15; i += 1) expect((await upload()).statusCode).toBe(422);
+    expect((await upload()).statusCode).toBe(429);
+    await t.stop();
+  }, 30_000);
 });

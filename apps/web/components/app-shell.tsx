@@ -81,6 +81,11 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
         </div>
       </div>
       <main id="content" className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-5 pt-8 pb-24 sm:px-8">
+        {me.isDemo && (
+          <p className="rounded-[var(--apex-radius-sm)] border border-line bg-surface px-4 py-3 text-sm">
+            <strong>Shared demo account.</strong> Other visitors can see what you write here, so do not enter private information.
+          </p>
+        )}
         {children}
       </main>
       {pathname !== "/assistant" && <AssistantPanel />}

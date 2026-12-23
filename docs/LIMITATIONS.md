@@ -1,6 +1,6 @@
-# Known limitations
+# Known limitations and future work
 
-Updated at each milestone.
+## Limitations
 
 - **Posts can go out up to about 30 seconds late,** because the worker checks the schedule every 30 seconds.
 - **Real publishing is limited on purpose.** It is off by default and works only for listed accounts. Posts are visible to connections only, not to everyone.
@@ -23,3 +23,28 @@ Updated at each milestone.
 - **Analytics count days in UTC,** not in the user's time zone.
 - **The assistant can only read.** It answers after it has finished, not word by word, and it can still make mistakes. It lists what it looked at under each answer.
 - **The assistant searches posts by words,** so it can miss a post about the same topic in other words.
+- **The demo account is shared.** Visitors see what others wrote until the next reset. It cannot change its password, use 2FA or connect LinkedIn.
+- **At most 40 single alert emails a day,** then only hourly summaries, because the free email plan allows 100 emails a day.
+- **There is no storage limit per user.** Uploads are limited per minute.
+- **Users cannot delete their account or download their data** in the app.
+- **Backups are not set up** by this project.
+- **No automatic browser tests.** The end-to-end test uses the API and the worker, and pages were checked by hand.
+
+## Incomplete because of LinkedIn
+
+These parts work with sample data, because LinkedIn gives the access only to approved partners or registered organisations. See [LINKEDIN_API.md](LINKEDIN_API.md).
+
+- Reading comments, messages and new connections
+- Sending replies, comments and messages
+- Real statistics
+
+## Recommended next steps
+
+1. Apply for LinkedIn's Community Management product, then replace the statistics and comment mocks.
+2. Add account deletion, data export and tested backups.
+3. Run AI requests in the background, so the user can leave the page.
+4. Email the user a week before the LinkedIn connection ends.
+5. Add automatic browser tests and an error tracking service.
+6. Compare AI models with a fixed set of examples and a person's rating.
+7. Add storage limits per user, and remove hidden details from photos.
+8. Support teams, where one person writes and another approves.

@@ -44,6 +44,7 @@ Create three services from the same GitHub repository. Leave **Root Directory** 
 | `BUCKET_NAME` | – | `${{Bucket.BUCKET}}` | same as api, for real publishing |
 | `BUCKET_ACCESS_KEY_ID` | – | `${{Bucket.ACCESS_KEY_ID}}` | same as api, for real publishing |
 | `BUCKET_SECRET_ACCESS_KEY` | – | `${{Bucket.SECRET_ACCESS_KEY}}` | same as api, for real publishing |
+| `DEMO_PASSWORD` | – | password of the demo account, at least 12 characters | – |
 | `LINKEDIN_CLIENT_ID` | – | optional, from the LinkedIn app | – |
 | `LINKEDIN_CLIENT_SECRET` | – | optional, from the LinkedIn app | – |
 | `LINKEDIN_TOKEN_KEY` | – | generated, see below | `${{api.LINKEDIN_TOKEN_KEY}}` |
@@ -69,7 +70,7 @@ node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64
 
 - Changing `LINKEDIN_TOKEN_KEY` makes stored LinkedIn connections unreadable, so users connect again. Raise `LINKEDIN_TOKEN_KEY_VERSION` by one at the same time.
 
-The API and the worker do not start until all of their variables are set. The log names a missing variable but never shows a value.
+The API and the worker do not start until all of their required variables are set. The log names a missing variable but never shows a value.
 
 ## LinkedIn
 
@@ -79,6 +80,22 @@ The API and the worker do not start until all of their variables are set. The lo
 4. Connecting an account works without `LINKEDIN_PUBLISHING_ENABLED`. Real posts need that switch **and** the user's email in the list.
 
 To stop all real publishing at once, set `LINKEDIN_PUBLISHING_ENABLED` to `false`.
+
+## Demo account
+
+The command creates `demo@example.com` with sample data, or puts it back to its first state and signs out its visitors. It never touches other accounts, and refuses if the address belongs to a normal account.
+
+1. Set `DEMO_PASSWORD` on the `api` service. Use a password that you use nowhere else, because you will share it with reviewers.
+2. In the `api` service, change **Pre-deploy command** to:
+
+   ```
+   sh -c "node apps/api/dist/migrate.js && node apps/api/dist/demo-reset.js"
+   ```
+
+3. Deploy. The log should show `demo account is ready`.
+4. Sign in with `demo@example.com` and the password.
+
+With this setting, every deployment of `api` also resets the demo. To reset it by hand, choose **Redeploy** on the `api` service. To keep what visitors wrote, change the command back. A failed reset stops the deployment, and the old version keeps running.
 
 ## Check
 

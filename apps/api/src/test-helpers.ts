@@ -112,7 +112,11 @@ export async function startTestApp(options: TestOptions = {}) {
     return token;
   }
 
-  async function register(email: string, client: Browser = browser()) {
+  /** Different users come from different networks, so they do not share the limits per address. */
+  let people = 0;
+  const newPerson = () => browser(`198.18.${Math.floor(people / 250)}.${(people++ % 250) + 1}`);
+
+  async function register(email: string, client: Browser = newPerson()) {
     await client.auth("sign-up/email", { name: "Test User", email, password: PASSWORD });
     await client.auth("verify-email-token", { token: tokenFor(email) });
     return client;

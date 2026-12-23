@@ -15,6 +15,7 @@ import {
   publication,
   publicationAttempt,
   source,
+  user,
 } from "./schema.ts";
 
 export const PAGE_SIZE = 20;
@@ -297,12 +298,18 @@ export function contentScope(db: Db, userId: string) {
           .from(publicationAttempt)
           .where(and(eq(publicationAttempt.userId, userId), eq(publicationAttempt.publicationId, publicationId)))
           .orderBy(asc(publicationAttempt.number)),
-      /** Saved with the outcome in one transaction, and emailed later by the worker. */
-      raiseAlert: async (kind: "publication_failed" | "publication_unknown", publicationId: string) =>
-        void (await db
+      /**
+       * Saved with the outcome in one transaction, and emailed later by the worker.
+       * The demo account only simulates posts, and its visitors must not be able to fill the operator's inbox.
+       */
+      raiseAlert: async (kind: "publication_failed" | "publication_unknown", publicationId: string) => {
+        const [owner] = await db.select({ isDemo: user.isDemo }).from(user).where(eq(user.id, userId));
+        if (!owner || owner.isDemo) return;
+        await db
           .insert(alertLog)
           .values({ kind, key: `${kind}:${publicationId}`, reference: publicationId })
-          .onConflictDoNothing()),
+          .onConflictDoNothing();
+      },
     },
 
     approvals: {

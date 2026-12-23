@@ -1,6 +1,66 @@
-# Walkthrough notes for the video
+# Walkthrough for the video
 
-Written as each milestone is finished.
+The first half is an outline for recording, in the four parts that the brief asks for. The second half has background notes for each milestone.
+
+**Before recording:** reset the demo account. Close pages that show keys, such as Railway variables and `.env`. Never open them while recording. Have an authenticator app ready.
+
+## Part 1: product demonstration
+
+Use your own test account for steps 1 to 4, then the demo account.
+
+1. **Register.** Try a short password first, to show the validation. Confirm the email and sign in.
+2. **2FA.** Security, turn it on, scan the QR code, save the recovery codes. Do not show your real codes: turn 2FA off and on again afterwards, so the recorded ones stop working. Sign out, then sign in with a code.
+3. **Recovery.** Sign in with a recovery code. Try it again to show that it works only once.
+4. **Sessions.** Sign in from a second browser and sign it out from the list. Show "Forgot password".
+5. **Demo account.** Sign in and show the dashboard, brand profile and knowledge base.
+6. **Create with AI.** Write an idea, add a link or document, choose two variations. Point out the knowledge entries that were used.
+7. **Media.** Add an infographic or a carousel, and correct one word.
+8. **Approval.** Approve and schedule. Then change one word, and show that the approval is gone.
+9. **Calendar.** Month and list, time zone.
+10. **Publish.** Approve and publish now. After about 30 seconds it shows "Published (Mock)".
+11. **Errors.** Open the failed sample post and show the reason. Publish a post with `#mock-timeout` to show "Check LinkedIn first".
+12. **Engagement.** Answer a comment. Then draft an answer to the sample message that asks for a password.
+13. **Analytics.** Point out the "Mock" labels. Get recommendations.
+14. **Assistant.** Ask the four example questions from the brief, then a follow-up question.
+15. **LinkedIn.** Show the connection page with your own account, and a post that is already on LinkedIn.
+16. **Phone size.** Make the window narrow and open the menu.
+
+## Part 2: code
+
+| Topic | Open | Say |
+|---|---|---|
+| Structure | `README.md` | Three programs and shared packages |
+| Frontend | `apps/web/app/(app)/posts/`, `components/ui.tsx` | Pages show data. The server decides |
+| Backend | `apps/api/src/app.ts`, `routes/posts.ts` | Every request: limit, origin, session, then the route |
+| Database | `docs/DATABASE.md`, `packages/db/src/schema.ts` | Every row has an owner |
+| Isolation | `packages/db/src/user-scope.ts` | The user ID comes only from the session |
+| Business rules | `packages/core/src/posts.ts`, `publishing.ts` | Approval is tied to a fingerprint |
+| Prompts | `packages/ai/src/prompts.ts` | One place, with a version. Outside text is data |
+| Models | `docs/AI_MODELS.md` | A stronger model for writing, a cheap one for short tasks |
+| Assistant | `packages/ai/src/tools.ts` | Ten tools that only read. None takes a user ID |
+
+## Part 3: infrastructure and reliability
+
+1. Show the diagram in `docs/ARCHITECTURE.md`, then the Railway project. Only `web` has a public address.
+2. LinkedIn: official API, encrypted tokens, off by default. `packages/integrations/src/token-box.ts`.
+3. Scheduling: the worker asks PostgreSQL every 30 seconds. Redis can lose everything, and no post is lost.
+4. Publishing: the attempt is saved before the call. An unknown result is never repeated without a person.
+5. Sign-in: Argon2id, limits, codes that work once. `packages/auth/src/security-plugin.ts`.
+6. Tests: run `npm run check`, then show CI on GitHub. `docs/TESTING.md`.
+7. Security: `docs/SECURITY_REVIEW.md`. Explain one finding, such as the shared demo sessions.
+
+## Part 4: project review
+
+- **Challenge: LinkedIn closes most of its API.** We tested publishing early with one real post, and built labelled mocks for the rest.
+- **Challenge: never post twice.** A timeout does not say whether the post exists. So we save the attempt first and ask a person.
+- **Challenge: a shared demo account.** Real publishing is blocked in three places, and visitors cannot see each other's sessions.
+- **Challenge: a sign-in library with gaps.** We added single-use codes and hashed recovery codes.
+- **Incomplete, limits and next steps:** `docs/LIMITATIONS.md`.
+- **Costs:** about $11 a month for one environment. `docs/COSTS.md`.
+
+---
+
+# Background notes by milestone
 
 ## Milestone 0: foundation
 
@@ -184,3 +244,19 @@ LinkedIn does not open comments, messages or statistics to an app like ours. The
 **For the demo:** choose "Load sample activity" on the Engagement page. One sample message tries to trick the AI into sending a password. Show that the draft ignores it.
 
 **How we know the tests work:** we broke ten rules one at a time. Nine were caught at once. The tenth, an approval that came back when the text was changed back, needed one more test, which we added.
+
+## Milestone 7: demo account, end-to-end test and security review
+
+**What was built:** a demo account with a reset command, one test for the whole path, a security review and the remaining documents.
+
+**How the reset works**
+1. It checks that the account has the demo flag. If not, it stops.
+2. It deletes the demo user. The database removes everything that belongs to it, including sessions.
+3. It creates the account again and fills it through the same rules that real users go through.
+
+**Why it is built this way**
+- **All of it is one transaction.** Visitors see the old state or the new one, and the worker never finds a half-made post.
+- **The AI costs of the day are kept,** so a reset does not give new budget.
+- **A demo visitor sees only their own session.** The login is shared, so the normal list would show other people's addresses.
+
+**How we know the tests work:** we broke nine rules one at a time. A test failed each time.

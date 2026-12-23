@@ -27,6 +27,10 @@ All AI calls go through OpenRouter, from the API only. The code is in `packages/
 
 ## Not checked yet
 
-Replies, recommendations and the assistant have only been tested with fixed answers, not with a real model.
+The quality of the answers has not been compared between models. Topics, hooks and calls to action have not been recorded with a real model.
 
-The owner ran live requests on 22 December 2026: a draft, an image, an infographic and a carousel, in 3 to 14 seconds each. Voice to text also worked live, on Railway. The quality of the answers has not been compared between models.
+## Live checks
+
+The owner ran live requests on 22 December 2026: a draft, an image, an infographic and a carousel, in 3 to 14 seconds each. Voice to text also worked live, on Railway.
+
+On 23 December the owner asked the assistant the brief's four example questions on Railway. The answers used the saved data, and said that statistics are samples. Recommendations used the right numbers and said that three posts are too few. An answer to a message that asks for a password politely refused and gave away nothing. One weakness: the assistant used a wrong page name, so the prompt now lists the exact names.

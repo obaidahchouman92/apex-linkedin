@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.ts src/migrate.ts ../../packages/integrations/src/heavy-worker.ts --bundle --platform=node --format=esm --target=node26 --packages=external --alias:@apex/config=../../packages/config/src/index.ts --alias:@apex/db=../../packages/db/src/index.ts --alias:@apex/auth=../../packages/auth/src/index.ts --alias:@apex/shared=../../packages/shared/src/index.ts --alias:@apex/core=../../packages/core/src/index.ts --alias:@apex/integrations=../../packages/integrations/src/index.ts --alias:@apex/ai=../../packages/ai/src/index.ts --entry-names=[name] --outdir=dist"
+    "build": "esbuild src/main.ts src/migrate.ts src/demo-reset.ts ../../packages/integrations/src/heavy-worker.ts --bundle --platform=node --format=esm --target=node26 --packages=external --alias:@apex/config=../../packages/config/src/index.ts --alias:@apex/db=../../packages/db/src/index.ts --alias:@apex/auth=../../packages/auth/src/index.ts --alias:@apex/shared=../../packages/shared/src/index.ts --alias:@apex/core=../../packages/core/src/index.ts --alias:@apex/integrations=../../packages/integrations/src/index.ts --alias:@apex/ai=../../packages/ai/src/index.ts --entry-names=[name] --outdir=dist"
   },
   "dependencies": {
     "@apex/ai": "0.0.0",

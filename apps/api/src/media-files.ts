@@ -23,7 +23,7 @@ export async function saveFiles(storage: FileStorage, { bytes, previews = [], ..
 type Files = Pick<Media, "kind" | "storageKey" | "pages">;
 
 /** The database no longer refers to these files. A failure leaves an unused private file behind, so it is only logged. */
-export async function removeFiles(storage: FileStorage, media: Files, log: FastifyBaseLogger): Promise<void> {
+export async function removeFiles(storage: FileStorage, media: Files, log: Pick<FastifyBaseLogger, "warn">): Promise<void> {
   const previews = media.kind === "carousel" ? Array.from({ length: media.pages }, (_, i) => previewKey(media.storageKey, i + 1)) : [];
   const results = await Promise.allSettled([media.storageKey, ...previews].map((key) => storage.remove(key)));
   for (const result of results) if (result.status === "rejected") log.warn({ err: result.reason }, "could not delete a file");

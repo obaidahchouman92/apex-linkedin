@@ -36,7 +36,7 @@ export function mediaRoutes(app: FastifyInstance, { ai, storage }: { ai: Ai; sto
   const editable = (scope: UserScope, request: FastifyRequest, revision: number) =>
     editablePost(scope, idParam(request.params), revision);
 
-  app.post("/api/posts/:id/media/upload", async (request) => {
+  app.post("/api/posts/:id/media/upload", aiLimit, async (request) => {
     const { scope } = request.requireUser();
     const { bytes, fields } = await readUpload(request);
     const post = await editable(scope, request, parse(revisionInput, { revision: Number(fields.revision) }).revision);
@@ -62,7 +62,7 @@ export function mediaRoutes(app: FastifyInstance, { ai, storage }: { ai: Ai; sto
   });
 
   /** Draws the infographic or carousel again with text that the user corrected. No AI is used. */
-  app.put("/api/posts/:id/media/design", async (request) => {
+  app.put("/api/posts/:id/media/design", aiLimit, async (request) => {
     const { scope, user } = request.requireUser();
     const { revision, spec } = parse(designInput, request.body);
     const post = await editable(scope, request, revision);

@@ -79,7 +79,7 @@ export default function PostsPage() {
                 <StatusBadge status={post.status} provider={post.provider} />
                 {post.scheduledLocal && formatLocal(post.scheduledLocal)}
               </span>
-              <span className="line-clamp-3 break-words whitespace-pre-wrap">{post.body}</span>
+              <span className="line-clamp-3 break-words">{post.body}</span>
             </Link>
           </li>
         ))}

@@ -3,6 +3,8 @@ import type { EmailSender } from "@apex/integrations";
 
 const HOUR_MS = 3_600_000;
 const MAX_EMAILS_PER_HOUR = 10;
+/** The email service allows 100 a day, and account emails need their share. */
+const MAX_EMAILS_PER_DAY = 40;
 export const WORKER_SILENT_MS = 3 * 60_000;
 const REPEAT_MS = 6 * HOUR_MS;
 
@@ -21,14 +23,18 @@ function message(to: string, subject: string, lines: string[], link: string) {
   return { to, subject: `[APEX] ${subject}`, text: [...lines, "", `Open the app: ${link}`].join("\n") };
 }
 
-/** Emails new publication problems: at most 10 an hour, and then one summary an hour. */
+/** Emails new publication problems: at most 10 an hour and 40 a day, and then one summary an hour. */
 export async function sendPublicationAlerts({ db, email, to, appUrl, now = () => new Date() }: AlertDeps): Promise<void> {
   const pending = await system.alerts.unsent(db);
   if (pending.length === 0) return;
   const link = `${appUrl}/posts?status=failed`;
   const anHourAgo = new Date(now().getTime() - HOUR_MS);
 
-  const room = Math.max(0, MAX_EMAILS_PER_HOUR - (await system.alerts.countSentSince(db, anHourAgo, false)));
+  const aDayAgo = new Date(now().getTime() - 24 * HOUR_MS);
+
+  const thisHour = MAX_EMAILS_PER_HOUR - (await system.alerts.countSentSince(db, anHourAgo, false));
+  const today = MAX_EMAILS_PER_DAY - (await system.alerts.countSentSince(db, aDayAgo, false));
+  const room = Math.max(0, Math.min(thisHour, today));
   for (const alert of pending.slice(0, room)) {
     const { subject, text } = TEXT[alert.kind as keyof typeof TEXT];
     const lines = [text, "", `Time: ${alert.createdAt.toISOString()}`, `Reference: ${alert.reference}`];

@@ -7,7 +7,8 @@ export default defineConfig({
     projects: [
       { test: { name: "unit", include: ["{apps,packages}/**/*.test.ts"], exclude: [...exclude, "**/*.int.test.ts"] } },
       // Needs real PostgreSQL and Redis. Runs in CI.
-      { test: { name: "integration", include: ["{apps,packages}/**/*.int.test.ts"], exclude } },
+      // One file at a time, because they share one database.
+      { test: { name: "integration", include: ["{apps,packages}/**/*.int.test.ts"], exclude, fileParallelism: false } },
     ],
   },
 });

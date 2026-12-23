@@ -30,11 +30,12 @@ Create three services from the same GitHub repository. Leave **Root Directory** 
 | `APP_ENV` | – | `development` or `production` | same as api |
 | `DATABASE_URL` | – | `${{Postgres.DATABASE_URL}}` | `${{Postgres.DATABASE_URL}}` |
 | `REDIS_URL` | – | `${{Redis.REDIS_URL}}` | `${{Redis.REDIS_URL}}` |
-| `APP_URL` | – | `https://${{web.RAILWAY_PUBLIC_DOMAIN}}` | – |
+| `APP_URL` | – | `https://${{web.RAILWAY_PUBLIC_DOMAIN}}` | same as api |
 | `AUTH_SECRET` | – | generated, see below | – |
 | `RECOVERY_CODE_KEY` | – | generated, see below | – |
-| `RESEND_API_KEY` | – | send-only key from Resend | – |
-| `EMAIL_FROM` | – | `APEX LinkedIn <no-reply@your-email-subdomain>` | – |
+| `RESEND_API_KEY` | – | send-only key from Resend | same as api |
+| `EMAIL_FROM` | – | `APEX LinkedIn <no-reply@your-email-subdomain>` | same as api |
+| `ALERT_EMAIL_TO` | – | address that receives alerts | same as api |
 
 The names `web`, `api`, `Postgres` and `Redis` must match the service names in the project. Use `DATABASE_URL`, never `DATABASE_PUBLIC_URL`.
 
@@ -50,10 +51,11 @@ node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64
 - Changing `AUTH_SECRET` signs everyone out and makes stored 2FA secrets unreadable.
 - Changing `RECOVERY_CODE_KEY` makes every existing recovery code invalid.
 
-The API does not start until all of its variables are set. Its log names a missing variable but never shows a value.
+The API and the worker do not start until all of their variables are set. The log names a missing variable but never shows a value.
 
 ## Check
 
 1. Deploy `api` first, then `worker` and `web`.
 2. Open `https://<web domain>/health`. It should show `{"status":"ok"}`.
 3. Confirm that `api`, `worker`, `Postgres` and `Redis` show no public address under **Settings → Networking**.
+5. Test the alert: stop the `worker` service in the development environment. An email should arrive after about 3 to 4 minutes, and another one after you start it again.

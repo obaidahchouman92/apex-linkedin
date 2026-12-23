@@ -14,9 +14,10 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { KnowledgeType, PostProvider, PostStatus } from "@apex/shared";
+import type { KnowledgeType, PostProvider, PostStatus, PublicationState, PublishErrorCode } from "@apex/shared";
 
 export type ApprovalItem = "post" | "engagement";
+export type AlertKind = "publication_failed" | "publication_unknown" | "worker_stopped" | "worker_recovered";
 
 const time = (name: string) => timestamp(name, { withTimezone: true });
 const createdAt = () => time("created_at").notNull().defaultNow();
@@ -218,12 +219,95 @@ export const approval = pgTable(
     revokedAt: time("revoked_at"),
   },
   (t) => [
+    unique("approval_owner_key").on(t.userId, t.id),
     // At most one valid approval per item.
     uniqueIndex("approval_active_key").on(t.userId, t.itemType, t.itemId).where(sql`${t.revokedAt} is null`),
   ],
 );
 
+// --- Publishing ---
+
+/** The sending of one approved post. */
+export const publication = pgTable(
+  "publication",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    postId: uuid("post_id").notNull(),
+    /** Unique, so one approval can never lead to two publications. */
+    approvalId: uuid("approval_id").notNull().unique(),
+    contentHash: text("content_hash").notNull(),
+    provider: text("provider").$type<PostProvider>().notNull(),
+    targetAccount: text("target_account").notNull(),
+    state: text("state").$type<PublicationState>().notNull(),
+    /** All attempts so far. */
+    attemptCount: integer("attempt_count").notNull().default(0),
+    /** Automatic attempts since the user last asked us to try. */
+    tries: integer("tries").notNull().default(0),
+    nextAttemptAt: time("next_attempt_at"),
+    sendingSince: time("sending_since"),
+    errorCode: text("error_code").$type<PublishErrorCode>(),
+    /** The post ID that LinkedIn or the mock returned. */
+    externalId: text("external_id"),
+    publishedAt: time("published_at"),
+    /** When the user confirmed what they saw on LinkedIn after an unknown outcome. */
+    checkedByUserAt: time("checked_by_user_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("publication_owner_key").on(t.userId, t.id),
+    foreignKey({ columns: [t.userId, t.postId], foreignColumns: [post.userId, post.id] }).onDelete("cascade"),
+    foreignKey({ columns: [t.userId, t.approvalId], foreignColumns: [approval.userId, approval.id] }).onDelete("cascade"),
+    index("publication_post_idx").on(t.postId, t.createdAt),
+    index("publication_state_idx").on(t.state, t.sendingSince),
+    check(
+      "publication_state_check",
+      sql`${t.state} in ('pending', 'sending', 'published', 'failed', 'unknown', 'cancelled')`,
+    ),
+  ],
+);
+
+/** Written before each call to LinkedIn, so a crash always leaves a trace. */
+export const publicationAttempt = pgTable(
+  "publication_attempt",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    publicationId: uuid("publication_id").notNull(),
+    number: integer("number").notNull(),
+    outcome: text("outcome").$type<"started" | "published" | "retry" | "rejected" | "unknown">().notNull(),
+    errorCode: text("error_code").$type<PublishErrorCode>(),
+    startedAt: time("started_at").notNull().defaultNow(),
+    finishedAt: time("finished_at"),
+  },
+  (t) => [
+    foreignKey({ columns: [t.userId, t.publicationId], foreignColumns: [publication.userId, publication.id] }).onDelete(
+      "cascade",
+    ),
+    unique("publication_attempt_number_key").on(t.publicationId, t.number),
+  ],
+);
+
 // --- Operations ---
+
+/** System table: alerts for the operator. Holds no user content. */
+export const alertLog = pgTable(
+  "alert_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: text("kind").$type<AlertKind>().notNull(),
+    /** Unique, so the same event is reported only once. */
+    key: text("key").notNull().unique(),
+    /** Internal reference, such as a publication ID. */
+    reference: text("reference"),
+    createdAt: createdAt(),
+    /** Empty until an email is accepted, so a failed email is sent again. */
+    sentAt: time("sent_at"),
+    /** Reported in a summary instead of its own email. */
+    summarized: boolean("summarized").notNull().default(false),
+  },
+  (t) => [index("alert_log_kind_idx").on(t.kind, t.sentAt)],
+);
 
 export const auditEvent = pgTable(
   "audit_event",

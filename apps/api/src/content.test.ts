@@ -1,4 +1,6 @@
+import { publishDuePost } from "@apex/core";
 import { schema, userScope } from "@apex/db";
+import { mockLinkedIn } from "@apex/integrations";
 import type { BrandProfile, PostView } from "@apex/shared";
 import { and, eq, isNull } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -28,7 +30,7 @@ async function submitted(client: Client, body?: string): Promise<PostView> {
   const post = await newPost(client, body);
   return (await client.post(`/api/posts/${post.id}/submit`, { revision: post.revision })).json().post;
 }
-const approve = (client: Client, post: PostView, localTime = inDays(2)) =>
+const approve = (client: Client, post: PostView, localTime: string | null = inDays(2)) =>
   client.post(`/api/posts/${post.id}/approve`, { contentHash: post.contentHash, localTime });
 async function scheduled(client: Client, body?: string, localTime?: string): Promise<PostView> {
   const response = await approve(client, await submitted(client, body), localTime);
@@ -170,6 +172,22 @@ describe("approval", () => {
   });
 });
 
+describe("failed posts", () => {
+  it("needs a confirmed check of LinkedIn after an unknown outcome", async () => {
+    const post = (await approve(a, await submitted(a, "Demo #mock-timeout"), null)).json().post as PostView;
+    await publishDuePost({ db: t.db, publishers: { mock: mockLinkedIn() } }, post.id);
+    const shown = (await a.get(`/api/posts/${post.id}`)).json();
+    expect(shown).toMatchObject({ post: { status: "failed" }, publication: { state: "unknown", attempts: 1 } });
+    expect(shown.publication.error).toContain("did not answer in time");
+
+    expect((await a.post(`/api/posts/${post.id}/retry`)).statusCode).toBe(409);
+    expect((await a.post(`/api/posts/${post.id}/resolve`, { onLinkedIn: false })).statusCode).toBe(400);
+    const checked = { checkedLinkedIn: true, onLinkedIn: false };
+    expect((await a.post(`/api/posts/${post.id}/resolve`, checked)).statusCode).toBe(200);
+    expect((await a.post(`/api/posts/${post.id}/retry`)).json().post.status).toBe("scheduled");
+  });
+});
+
 describe("posts and calendar", () => {
   it("keeps every saved version", async () => {
     const post = await newPost(a, "One");
@@ -231,6 +249,8 @@ describe("isolation between users", () => {
       b.post(`/api/posts/${pending.id}/reject`),
       b.post(`/api/posts/${live.id}/reschedule`, { localTime: inDays(9) }),
       b.post(`/api/posts/${live.id}/unschedule`),
+      b.post(`/api/posts/${live.id}/retry`),
+      b.post(`/api/posts/${live.id}/resolve`, { checkedLinkedIn: true, onLinkedIn: false }),
     ];
     for (const response of await Promise.all(attempts)) expect(response.statusCode).toBe(404);
 

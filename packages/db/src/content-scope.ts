@@ -2,10 +2,23 @@ import type { BrandProfile, KnowledgeInput, KnowledgeType, PostStatus } from "@a
 import { and, asc, desc, eq, gte, ilike, isNull, lt, or, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import type { Db } from "./client.ts";
-import { type ApprovalItem, approval, brandProfile, knowledgeEntry, post, postVersion } from "./schema.ts";
+import {
+  alertLog,
+  type ApprovalItem,
+  approval,
+  brandProfile,
+  knowledgeEntry,
+  post,
+  postVersion,
+  publication,
+  publicationAttempt,
+} from "./schema.ts";
 
 export const PAGE_SIZE = 20;
 export type Post = typeof post.$inferSelect;
+export type Publication = typeof publication.$inferSelect;
+export type Attempt = typeof publicationAttempt.$inferSelect;
+type PublicationChange = Partial<Omit<Publication, "id" | "userId" | "postId" | "approvalId" | "createdAt">>;
 type PostChange = Partial<Pick<Post, "body" | "status" | "origin" | "scheduledAt" | "rejectionReason">>;
 
 const brandColumns = {
@@ -153,10 +166,74 @@ export function contentScope(db: Db, userId: string) {
           .limit(50),
     },
 
+    publications: {
+      latest: async (postId: string): Promise<Publication | null> =>
+        (
+          await db
+            .select()
+            .from(publication)
+            .where(and(eq(publication.userId, userId), eq(publication.postId, postId)))
+            .orderBy(desc(publication.createdAt))
+            .limit(1)
+        )[0] ?? null,
+      byApproval: async (approvalId: string): Promise<Publication | null> =>
+        (
+          await db
+            .select()
+            .from(publication)
+            .where(and(eq(publication.userId, userId), eq(publication.approvalId, approvalId)))
+        )[0] ?? null,
+      create: async (
+        values: Pick<Publication, "postId" | "approvalId" | "contentHash" | "provider" | "targetAccount" | "state">,
+      ): Promise<Publication> => (await db.insert(publication).values({ ...values, userId }).returning())[0]!,
+      update: async (id: string, change: PublicationChange) =>
+        void (await db.update(publication).set(change).where(ownPublication(id))),
+      get: async (id: string): Promise<Publication | null> =>
+        (await db.select().from(publication).where(ownPublication(id)))[0] ?? null,
+      /** Called when an approval is cancelled. A planned retry of the old content must not happen. */
+      cancelPending: async (postId: string) =>
+        void (await db
+          .update(publication)
+          .set({ state: "cancelled", nextAttemptAt: null })
+          .where(
+            and(eq(publication.userId, userId), eq(publication.postId, postId), eq(publication.state, "pending")),
+          )),
+      startAttempt: async (publicationId: string, number: number) =>
+        (
+          await db
+            .insert(publicationAttempt)
+            .values({ userId, publicationId, number, outcome: "started" })
+            .returning({ id: publicationAttempt.id })
+        )[0]!.id,
+      finishAttempt: async (publicationId: string, number: number, change: Pick<Attempt, "outcome" | "errorCode">) =>
+        void (await db
+          .update(publicationAttempt)
+          .set({ ...change, finishedAt: new Date() })
+          .where(
+            and(
+              eq(publicationAttempt.userId, userId),
+              eq(publicationAttempt.publicationId, publicationId),
+              eq(publicationAttempt.number, number),
+            ),
+          )),
+      attempts: (publicationId: string): Promise<Attempt[]> =>
+        db
+          .select()
+          .from(publicationAttempt)
+          .where(and(eq(publicationAttempt.userId, userId), eq(publicationAttempt.publicationId, publicationId)))
+          .orderBy(asc(publicationAttempt.number)),
+      /** Saved with the outcome in one transaction, and emailed later by the worker. */
+      raiseAlert: async (kind: "publication_failed" | "publication_unknown", publicationId: string) =>
+        void (await db
+          .insert(alertLog)
+          .values({ kind, key: `${kind}:${publicationId}`, reference: publicationId })
+          .onConflictDoNothing()),
+    },
+
     approvals: {
       active: async (itemType: ApprovalItem, itemId: string) => {
         const [row] = await db
-          .select({ contentHash: approval.contentHash, approvedAt: approval.approvedAt })
+          .select({ id: approval.id, contentHash: approval.contentHash, approvedAt: approval.approvedAt })
           .from(approval)
           .where(activeApproval(itemType, itemId));
         return row ?? null;
@@ -167,6 +244,10 @@ export function contentScope(db: Db, userId: string) {
         void (await db.update(approval).set({ revokedAt: new Date() }).where(activeApproval(itemType, itemId))),
     },
   };
+
+  function ownPublication(id: string) {
+    return and(eq(publication.userId, userId), eq(publication.id, id));
+  }
 
   function activeApproval(itemType: ApprovalItem, itemId: string) {
     return and(

@@ -6,19 +6,24 @@ import {
   monthRange,
   postHash,
   rejectPost,
+  resolveUnknown,
+  retryPost,
   reschedulePost,
   submitPost,
   toLocalTime,
   unschedulePost,
 } from "@apex/core";
-import { PAGE_SIZE, type Post } from "@apex/db";
+import { PAGE_SIZE, type Post, type Publication } from "@apex/db";
 import {
   approveInput,
   calendarQuery,
   createPostInput,
   postQuery,
   type PostView,
+  PUBLISH_ERRORS,
+  type PublicationView,
   rejectInput,
+  resolveInput,
   revisionInput,
   scheduleInput,
   statusLabel,
@@ -40,6 +45,15 @@ function view(post: Post, timeZone: string): PostView {
     scheduledLocal: post.scheduledAt ? toLocalTime(post.scheduledAt, timeZone) : null,
     rejectionReason: post.rejectionReason,
     updatedAt: post.updatedAt.toISOString(),
+  };
+}
+
+function publicationView(publication: Publication, timeZone: string): PublicationView {
+  return {
+    state: publication.state,
+    attempts: publication.attemptCount,
+    error: publication.errorCode && PUBLISH_ERRORS[publication.errorCode],
+    nextAttemptLocal: publication.nextAttemptAt && toLocalTime(publication.nextAttemptAt, timeZone),
   };
 }
 
@@ -70,7 +84,13 @@ export function postRoutes(app: FastifyInstance) {
     const { scope } = request.requireUser();
     const post = await scope.posts.get(idParam(request.params));
     if (!post) throw new HttpError(404, "This post does not exist.");
-    return { post: view(post, await scope.account.timeZone()), versions: await scope.posts.versions(post.id) };
+    const timeZone = await scope.account.timeZone();
+    const publication = await scope.publications.latest(post.id);
+    return {
+      post: view(post, timeZone),
+      versions: await scope.posts.versions(post.id),
+      publication: publication && publicationView(publication, timeZone),
+    };
   });
 
   app.put("/api/posts/:id", async (request) => {
@@ -106,6 +126,19 @@ export function postRoutes(app: FastifyInstance) {
   app.post("/api/posts/:id/reschedule", async (request) => {
     const { scope } = request.requireUser();
     const post = await reschedulePost(scope, idParam(request.params), parse(scheduleInput, request.body).localTime);
+    return { post: view(post, await scope.account.timeZone()) };
+  });
+
+  app.post("/api/posts/:id/retry", async (request) => {
+    const { scope } = request.requireUser();
+    const post = await retryPost(scope, idParam(request.params));
+    return { post: view(post, await scope.account.timeZone()) };
+  });
+
+  app.post("/api/posts/:id/resolve", async (request) => {
+    const { scope } = request.requireUser();
+    const { onLinkedIn } = parse(resolveInput, request.body);
+    const post = await resolveUnknown(scope, idParam(request.params), onLinkedIn);
     return { post: view(post, await scope.account.timeZone()) };
   });
 

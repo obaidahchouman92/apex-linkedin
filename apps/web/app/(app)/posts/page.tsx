@@ -2,6 +2,7 @@
 
 import { POST_STATUSES, type PostView, statusLabel } from "@apex/shared";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useDeferredValue, useState } from "react";
 import {
   Alert,
@@ -19,7 +20,9 @@ import { useApi } from "../../../lib/use-api.ts";
 
 export default function PostsPage() {
   const [q, setQ] = useState("");
-  const [status, setStatus] = useState("");
+  // Alert emails link here with ?status=failed.
+  const linked = useSearchParams().get("status");
+  const [status, setStatus] = useState(POST_STATUSES.find((value) => value === linked) ?? "");
   const [offset, setOffset] = useState(0);
   const query = new URLSearchParams({ offset: String(offset), ...(q && { q }), ...(status && { status }) });
   const { data, error } = useApi<{ posts: PostView[]; total: number; pageSize: number }>(

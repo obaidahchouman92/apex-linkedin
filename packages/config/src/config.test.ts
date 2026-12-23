@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apiSchema, ConfigError, createLogger, loadConfig, scrubText } from "./index.ts";
+import { apiSchema, ConfigError, createLogger, loadConfig, scrubText, workerSchema } from "./index.ts";
 
 const valid = {
   APP_ENV: "development",
@@ -11,6 +11,7 @@ const valid = {
   RECOVERY_CODE_KEY: "b".repeat(32),
   RESEND_API_KEY: "placeholder-key",
   EMAIL_FROM: "APEX <no-reply@mail.example.com>",
+  ALERT_EMAIL_TO: "alerts@example.com",
 };
 
 describe("loadConfig", () => {
@@ -26,6 +27,12 @@ describe("loadConfig", () => {
   it("requires HTTPS and long secrets", () => {
     expect(() => loadConfig(apiSchema, { ...valid, APP_URL: "http://app.example.com" })).toThrow(/APP_URL/);
     expect(() => loadConfig(apiSchema, { ...valid, AUTH_SECRET: "short" })).toThrow(/AUTH_SECRET/);
+  });
+
+  it("does not give the worker the sign-in secrets", () => {
+    const config = loadConfig(workerSchema, valid);
+    expect(config).not.toHaveProperty("AUTH_SECRET");
+    expect(config).not.toHaveProperty("RECOVERY_CODE_KEY");
   });
 
   it("names the variable but never shows its value", () => {

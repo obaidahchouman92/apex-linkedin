@@ -11,18 +11,23 @@ const data = {
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
 };
 
-/** Settings for accounts and email. Only the API needs them. */
-const auth = {
+/** The API sends account emails, and both services send alerts. */
+const email = {
   /** Public address of the web app, with no path. */
   APP_URL: z.url({ protocol: /^https$/ }).refine((value) => new URL(value).pathname === "/"),
-  AUTH_SECRET: z.string().min(32),
-  RECOVERY_CODE_KEY: z.string().min(32),
   RESEND_API_KEY: z.string().min(10),
   EMAIL_FROM: z.string().min(5),
+  ALERT_EMAIL_TO: z.email(),
 };
 
-export const apiSchema = z.object({ ...base, ...data, ...auth });
-export const workerSchema = z.object({ ...base, ...data });
+/** Only the API needs these. */
+const auth = {
+  AUTH_SECRET: z.string().min(32),
+  RECOVERY_CODE_KEY: z.string().min(32),
+};
+
+export const apiSchema = z.object({ ...base, ...data, ...email, ...auth });
+export const workerSchema = z.object({ ...base, ...data, ...email });
 export const migrateSchema = z.object({ DATABASE_URL: data.DATABASE_URL });
 
 /** Lists only variable names. Values must never appear in an error or a log. */

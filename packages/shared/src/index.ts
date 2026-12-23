@@ -20,6 +20,20 @@ export function statusLabel(status: PostStatus, provider: PostProvider): string 
   return status === "published" && provider === "mock" ? "Published (Mock)" : STATUS_LABELS[status];
 }
 
+/** Reasons a publication can fail, in words for the user. */
+export const PUBLISH_ERRORS = {
+  rate_limited: "LinkedIn asked us to wait before sending more.",
+  unavailable: "LinkedIn could not be reached.",
+  content_rejected: "LinkedIn did not accept this content.",
+  connection_expired: "The LinkedIn connection has expired. Connect the account again.",
+  timeout: "LinkedIn did not answer in time.",
+  interrupted: "Publishing was interrupted before we got an answer.",
+  official_disabled: "Real publishing is turned off for this account.",
+  not_on_linkedin: "You confirmed that this post is not on LinkedIn.",
+} as const;
+export type PublishErrorCode = keyof typeof PUBLISH_ERRORS;
+export type PublicationState = "pending" | "sending" | "published" | "failed" | "unknown" | "cancelled";
+
 export const KNOWLEDGE_TYPES = {
   past_post: "Previous LinkedIn post",
   story: "Personal story",
@@ -81,8 +95,11 @@ export const scheduleInput = z.strictObject({ localTime });
 export const approveInput = z.strictObject({
   /** Fingerprint of exactly what the user saw when they approved. */
   contentHash: z.string().regex(/^[0-9a-f]{64}$/),
-  localTime,
+  /** Null means as soon as possible. */
+  localTime: localTime.nullable(),
 });
+/** The user checked LinkedIn after an unknown outcome and says what they found. */
+export const resolveInput = z.strictObject({ checkedLinkedIn: z.literal(true), onLinkedIn: z.boolean() });
 
 export const calendarQuery = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) });
 
@@ -116,6 +133,13 @@ export type PostView = {
   scheduledLocal: string | null;
   rejectionReason: string | null;
   updatedAt: string;
+};
+export type PublicationView = {
+  state: PublicationState;
+  attempts: number;
+  error: string | null;
+  /** When we try again, on the user's clock. */
+  nextAttemptLocal: string | null;
 };
 export type KnowledgeView = KnowledgeInput & { id: string; updatedAt: string };
 export type PostVersionView = { id: string; body: string; origin: "manual" | "ai"; createdAt: string };

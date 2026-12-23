@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.ts src/migrate.ts --bundle --platform=node --format=esm --target=node26 --packages=external --alias:@apex/config=../../packages/config/src/index.ts --alias:@apex/db=../../packages/db/src/index.ts --alias:@apex/auth=../../packages/auth/src/index.ts --alias:@apex/shared=../../packages/shared/src/index.ts --alias:@apex/core=../../packages/core/src/index.ts --outdir=dist"
+    "build": "esbuild src/main.ts src/migrate.ts --bundle --platform=node --format=esm --target=node26 --packages=external --alias:@apex/config=../../packages/config/src/index.ts --alias:@apex/db=../../packages/db/src/index.ts --alias:@apex/auth=../../packages/auth/src/index.ts --alias:@apex/shared=../../packages/shared/src/index.ts --alias:@apex/core=../../packages/core/src/index.ts --alias:@apex/integrations=../../packages/integrations/src/index.ts --outdir=dist"
   },
   "dependencies": {
     "@apex/auth": "0.0.0",
@@ -19,6 +19,7 @@
     "drizzle-orm": "0.45.4",
     "@apex/shared": "0.0.0",
     "@apex/core": "0.0.0",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "@apex/integrations": "0.0.0"
   }
 }

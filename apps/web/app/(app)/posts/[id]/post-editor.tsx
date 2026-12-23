@@ -1,27 +1,40 @@
 "use client";
 
-import type { PostVersionView, PostView } from "@apex/shared";
+import type { PostVersionView, PostView, PublicationView } from "@apex/shared";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { InlineForm } from "../../../../components/inline-form.tsx";
 import { PostPreview, PostText } from "../../../../components/post-text.tsx";
 import { Alert, Button, Card, Field, Loading, PageHeader, StatusBadge } from "../../../../components/ui.tsx";
 import { api } from "../../../../lib/api.ts";
 import { formatLocal } from "../../../../lib/format.ts";
 import { useApi } from "../../../../lib/use-api.ts";
+import { FailedCard, PublicationNote } from "./publication.tsx";
 
-type Loaded = { post: PostView; versions: PostVersionView[] };
+type Loaded = { post: PostView; versions: PostVersionView[]; publication: PublicationView | null };
+
+const REFRESH_MS = 10_000;
 type Props = { id: string; name: string; timeZone: string };
 
 export function PostEditor({ id, ...props }: Props) {
   const { data, error, reload } = useApi<Loaded>(`posts/${id}`);
-  if (error) return <Alert kind="error">{error}</Alert>;
+  const waiting = data?.post.status === "scheduled";
+  // The worker publishes in the background, so look for news while a post is scheduled.
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) reload();
+    }, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [waiting, reload]);
+
+  if (error && !data) return <Alert kind="error">{error}</Alert>;
   if (!data) return <Loading label="Loading post" />;
   // A new revision starts the editor again with the saved text.
   return <Editor key={data.post.revision} {...data} {...props} reload={reload} />;
 }
 
-function Editor({ post, versions, name, timeZone, reload }: Loaded & Omit<Props, "id"> & { reload: () => void }) {
+function Editor({ post, versions, publication, name, timeZone, reload }: Loaded & Omit<Props, "id"> & { reload: () => void }) {
   const router = useRouter();
   const [body, setBody] = useState(post.body);
   const [busy, setBusy] = useState(false);
@@ -80,7 +93,7 @@ function Editor({ post, versions, name, timeZone, reload }: Loaded & Omit<Props,
               </div>
             )}
           </Card>
-          <NextStep post={post} timeZone={timeZone} changed={changed} busy={busy} send={send} click={click} />
+          <NextStep post={post} publication={publication} timeZone={timeZone} changed={changed} busy={busy} send={send} click={click} />
         </div>
         <div className="flex flex-col gap-6">
           <PostPreview name={name} body={body} />
@@ -106,6 +119,7 @@ function Editor({ post, versions, name, timeZone, reload }: Loaded & Omit<Props,
 
 type NextStepProps = {
   post: PostView;
+  publication: PublicationView | null;
   timeZone: string;
   changed: boolean;
   busy: boolean;
@@ -113,7 +127,7 @@ type NextStepProps = {
   click: (path: string, method: string, payload?: object) => Promise<void>;
 };
 
-function NextStep({ post, timeZone, changed, busy, send, click }: NextStepProps) {
+function NextStep({ post, publication, timeZone, changed, busy, send, click }: NextStepProps) {
   const timeField = (
     <Field
       label="Date and time"
@@ -141,6 +155,20 @@ function NextStep({ post, timeZone, changed, busy, send, click }: NextStepProps)
     return (
       <>
         <Card title="Approve and schedule" description="You approve exactly the text shown here. Any later edit cancels it.">
+          {post.provider === "mock" && (
+            <Alert kind="info">Mock: this post will be simulated. Nothing is sent to LinkedIn.</Alert>
+          )}
+          <Button
+            variant="secondary"
+            className="self-start"
+            busy={busy}
+            onClick={() => {
+              if (!window.confirm("Approve this text and publish it now?")) return;
+              void click("/approve", "POST", { contentHash: post.contentHash, localTime: null });
+            }}
+          >
+            Approve and publish now
+          </Button>
           <InlineForm
             submit="Approve and schedule"
             onSubmit={({ localTime }) => send("/approve", "POST", { contentHash: post.contentHash, localTime })}
@@ -159,6 +187,7 @@ function NextStep({ post, timeZone, changed, busy, send, click }: NextStepProps)
   if (post.status === "scheduled" && post.scheduledLocal) {
     return (
       <Card title="Scheduled" description={`${formatLocal(post.scheduledLocal)} (${timeZone})`}>
+        <PublicationNote publication={publication} />
         <InlineForm submit="Change time" onSubmit={({ localTime }) => send("/reschedule", "POST", { localTime })}>
           {timeField}
         </InlineForm>
@@ -168,5 +197,16 @@ function NextStep({ post, timeZone, changed, busy, send, click }: NextStepProps)
       </Card>
     );
   }
-  return null;
+  if (post.status === "failed") {
+    return <FailedCard publication={publication} busy={busy} send={send} />;
+  }
+  return (
+    <Card title={post.statusLabel}>
+      <p className="text-sm text-muted">
+        {post.provider === "mock"
+          ? "This was a simulation. Nothing was sent to LinkedIn."
+          : "This post is on LinkedIn. To change it, use LinkedIn."}
+      </p>
+    </Card>
+  );
 }

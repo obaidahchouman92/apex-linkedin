@@ -4,5 +4,12 @@
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",
-  "dependencies": { "@apex/db": "0.0.0", "@apex/shared": "0.0.0" }
+  "dependencies": {
+    "@apex/db": "0.0.0",
+    "@apex/shared": "0.0.0",
+    "@apex/integrations": "0.0.0"
+  },
+  "devDependencies": {
+    "drizzle-orm": "0.45.4"
+  }
 }

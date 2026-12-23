@@ -69,3 +69,34 @@ stateDiagram-v2
 - **Posts are shown as plain text,** so nothing written in a post can run as code.
 
 **How we know the tests work:** we removed six rules one at a time in a copy of the code. A test failed each time.
+
+## Milestone 3: scheduler and publishing
+
+**What was built:** a scheduler, a publishing engine with a mock LinkedIn, safe retries, and email alerts.
+
+**How a post goes out**
+1. Every 30 seconds the worker asks PostgreSQL which approved posts are due. See `apps/worker/src/sweep.ts`.
+2. It puts their IDs in a Redis queue. If Redis loses them, the next round finds them again.
+3. A worker locks the post, checks the approval fingerprint again, and saves an attempt. Only then does it send. See `packages/core/src/publishing.ts`.
+4. It saves the result.
+
+**What happens when something goes wrong**
+
+| Problem | What we do |
+|---|---|
+| LinkedIn is busy (429) | Wait as long as it asks, then try again, at most 5 times |
+| LinkedIn refuses the content | Failed. The user can edit it or try again |
+| No answer, an error during the call, or a worker crash | Outcome unknown. Never sent again until the user confirms that they checked LinkedIn |
+
+**Why it is built this way**
+- **A duplicate post is worse than a late one.** When we cannot know, we ask a person.
+- **The attempt is saved before the call,** so a crash always leaves a trace.
+- **One approval can lead to one publication only.** The database enforces this with a unique key.
+- **Redis carries IDs, not decisions.** Queueing the same post many times is harmless.
+- **The demo account can only use the mock.** Real publishing is off until milestone 5.
+- **The API watches the worker,** because a stopped worker cannot report itself. The worker reports only after a successful round, so a stuck worker is noticed too.
+- **Alerts have no post text or names,** and at most 10 go out each hour, then one summary.
+
+**For the demo:** these tags in a post make the mock simulate a problem: `#mock-fail`, `#mock-busy` and `#mock-timeout`.
+
+**How we know the tests work:** we broke eight rules one at a time in a copy of the code. Seven were caught at once. The eighth showed a missing check, which we added.

@@ -22,8 +22,23 @@ function change<T>(
     const post = await tx.posts.lock(id);
     if (!post) throw new RuleError("not_found", "This post does not exist.");
     if (!allowed.includes(post.status)) throw new RuleError("conflict", refusal);
+    if ((await tx.publications.latest(id))?.state === "sending") {
+      throw new RuleError("conflict", "This post is being published right now. Try again in a minute.");
+    }
     return work(tx, post);
   });
+}
+
+/** Cancels the approval, and with it any planned retry of the old content. */
+async function revokeApproval(tx: UserScope, id: string) {
+  await tx.approvals.revoke("post", id);
+  await tx.publications.cancelPending(id);
+}
+
+async function refuseUnresolved(tx: UserScope, id: string) {
+  if ((await tx.publications.latest(id))?.state === "unknown") {
+    throw new RuleError("conflict", "This post may already be on LinkedIn. Check there first, and tell us what you found.");
+  }
 }
 
 function sameRevision(post: Post, revision: number) {
@@ -56,7 +71,8 @@ export function editPost(scope: UserScope, id: string, input: { body: string; re
   return change(scope, id, ["draft", "pending_approval", "scheduled", "failed"], refusal, async (tx, post) => {
     sameRevision(post, input.revision);
     if (post.body === input.body) return post;
-    await tx.approvals.revoke("post", id);
+    await refuseUnresolved(tx, id);
+    await revokeApproval(tx, id);
     await tx.posts.addVersion(id, input.body, "manual");
     const status = post.status === "scheduled" ? "pending_approval" : post.status === "failed" ? "draft" : post.status;
     return (await tx.posts.update(id, { body: input.body, status, scheduledAt: null }))!;
@@ -74,7 +90,7 @@ export function submitPost(scope: UserScope, id: string, revision: number): Prom
 export function approvePost(
   scope: UserScope,
   id: string,
-  input: { contentHash: string; localTime: string },
+  input: { contentHash: string; localTime: string | null },
   now = new Date(),
 ): Promise<Post> {
   const refusal = "Only a post that waits for approval can be approved.";
@@ -83,8 +99,8 @@ export function approvePost(
     if (hash !== input.contentHash) {
       throw new RuleError("conflict", "This post changed since you opened it. Review the latest version, then approve it.");
     }
-    const scheduledAt = futureTime(input.localTime, await tx.account.timeZone(), now);
-    await tx.approvals.revoke("post", id);
+    const scheduledAt = input.localTime ? futureTime(input.localTime, await tx.account.timeZone(), now) : now;
+    await revokeApproval(tx, id);
     await tx.approvals.grant("post", id, hash);
     await tx.audit.record("post_approved");
     return (await tx.posts.update(id, { status: "scheduled", scheduledAt, rejectionReason: null }))!;
@@ -109,7 +125,7 @@ export function reschedulePost(scope: UserScope, id: string, localTime: string, 
 
 export function unschedulePost(scope: UserScope, id: string): Promise<Post> {
   return change(scope, id, ["scheduled"], "This post is not scheduled.", async (tx) => {
-    await tx.approvals.revoke("post", id);
+    await revokeApproval(tx, id);
     return (await tx.posts.update(id, { status: "draft", scheduledAt: null }))!;
   });
 }
@@ -117,7 +133,38 @@ export function unschedulePost(scope: UserScope, id: string): Promise<Post> {
 export function deletePost(scope: UserScope, id: string): Promise<void> {
   const refusal = "A published post stays in your history.";
   return change(scope, id, ["draft", "pending_approval", "scheduled", "failed"], refusal, async (tx) => {
-    await tx.approvals.revoke("post", id);
+    await revokeApproval(tx, id);
     await tx.posts.remove(id);
+  });
+}
+
+/** Tries a failed post again with the same approved content. */
+export function retryPost(scope: UserScope, id: string, now = new Date()): Promise<Post> {
+  return change(scope, id, ["failed"], "Only a failed post can be tried again.", async (tx, post) => {
+    await refuseUnresolved(tx, id);
+    const approval = await tx.approvals.active("post", id);
+    const publication = approval && (await tx.publications.byApproval(approval.id));
+    if (!publication || approval.contentHash !== postHash(post)) {
+      throw new RuleError("conflict", "This post needs a new approval first.");
+    }
+    await tx.publications.update(publication.id, { state: "pending", tries: 0, nextAttemptAt: now });
+    await tx.audit.record("post_retry_requested");
+    return (await tx.posts.update(id, { status: "scheduled", scheduledAt: now }))!;
+  });
+}
+
+/** After an unknown outcome, only the user can say whether the post is on LinkedIn. */
+export function resolveUnknown(scope: UserScope, id: string, onLinkedIn: boolean, now = new Date()): Promise<Post> {
+  return change(scope, id, ["failed"], "There is nothing to check for this post.", async (tx) => {
+    const publication = await tx.publications.latest(id);
+    if (publication?.state !== "unknown") throw new RuleError("conflict", "There is nothing to check for this post.");
+    await tx.publications.update(
+      publication.id,
+      onLinkedIn
+        ? { state: "published", errorCode: null, publishedAt: now, checkedByUserAt: now }
+        : { state: "failed", errorCode: "not_on_linkedin", checkedByUserAt: now },
+    );
+    await tx.audit.record(onLinkedIn ? "post_confirmed_on_linkedin" : "post_confirmed_not_on_linkedin");
+    return (await tx.posts.update(id, { status: onLinkedIn ? "published" : "failed" }))!;
   });
 }

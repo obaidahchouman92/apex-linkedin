@@ -11,6 +11,7 @@
     "@node-rs/argon2": "2.2.2",
     "better-auth": "1.7.31",
     "drizzle-orm": "0.45.4",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "@apex/integrations": "0.0.0"
   }
 }

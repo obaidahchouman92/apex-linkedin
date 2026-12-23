@@ -3,10 +3,14 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createAuth, memoryLimiter } from "@apex/auth";
 import { createLogger } from "@apex/config";
+import { publishDuePost } from "@apex/core";
 import { pingDb } from "@apex/db";
 import { openLocalDb } from "@apex/db/local";
+import { type EmailSender, mockLinkedIn } from "@apex/integrations";
 import { buildApp } from "../apps/api/src/app.ts";
-import { startHeartbeat } from "../apps/worker/src/heartbeat.ts";
+import { startWorkerMonitor } from "../apps/api/src/worker-monitor.ts";
+import { HEARTBEAT_MS, startHeartbeat } from "../apps/worker/src/heartbeat.ts";
+import { sweep } from "../apps/worker/src/sweep.ts";
 
 const APP_URL = "http://localhost:3000";
 mkdirSync(".local/outbox", { recursive: true });
@@ -21,24 +25,36 @@ const secrets = JSON.parse(readFileSync(secretsFile, "utf8")) as { secret: strin
 
 const logger = createLogger("local");
 const { db, close } = await openLocalDb(".local/pgdata");
-const stopHeartbeat = startHeartbeat(db, logger);
+
+// Nothing is sent. Open the newest file in .local/outbox to read the message.
+const email: EmailSender = {
+  send: async (message) =>
+    writeFileSync(
+      `.local/outbox/${Date.now()}.txt`,
+      `To: ${message.to}\nSubject: ${message.subject}\n\n${message.text}\n`,
+    ),
+};
+const alerts = { email, to: "alerts@example.com", appUrl: APP_URL };
+
+// Without Redis, due posts go straight to the publisher instead of through the queue.
+const publishing = { db, publishers: { mock: mockLinkedIn() } };
+const enqueue = async (postId: string) => void (await publishDuePost(publishing, postId));
+const stopHeartbeat = startHeartbeat(db, logger, HEARTBEAT_MS, () => sweep({ db, logger, enqueue, alerts }));
+const stopMonitor = startWorkerMonitor({ db, ...alerts }, logger);
 const auth = createAuth({
   db,
   appUrl: APP_URL,
   ...secrets,
   limiter: memoryLimiter(),
   logger,
-  // Nothing is sent. Open the newest file in .local/outbox to read the message.
-  email: {
-    send: async (email) =>
-      writeFileSync(`.local/outbox/${Date.now()}.txt`, `To: ${email.to}\nSubject: ${email.subject}\n\n${email.text}\n`),
-  },
+  email,
 });
 const app = await buildApp({ logger, db, auth, appUrl: APP_URL, checks: { database: () => pingDb(db) } });
 await app.listen({ host: "127.0.0.1", port: 4000 });
 
 async function shutdown() {
-  stopHeartbeat();
+  stopMonitor();
+  await stopHeartbeat();
   await app.close();
   await close();
   process.exit(0);

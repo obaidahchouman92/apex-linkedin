@@ -1,0 +1,10 @@
+{
+  "name": "@apex/integrations",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@apex/shared": "0.0.0"
+  }
+}

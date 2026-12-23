@@ -29,8 +29,8 @@ Numbers follow the sections of the project brief.
 | 2.3c | Schedule and calendar | Month and list views in the user's time zone | Real | Daylight saving tests | Working | `packages/core/src/time.test.ts` (daylight saving), calendar test in `content.test.ts` |
 | 2.3d | Search, filter, five statuses | Full-text search and filters; "Published (Mock)" label | Real | API and label tests | Working | `apps/api/src/content.test.ts`: "searches and filters" and the mock label test |
 | 2.4a | Connect LinkedIn | OAuth with OpenID Connect | Real | State tests, live connection | Not started | |
-| 2.4b | Publish now or later: text and media | Official provider, off by default; mock provider for the demo | Mixed | Contract tests, live posts | Not started | |
-| 2.4c | Status, errors, retries, no duplicates | Attempt records, atomic claim, confirmed retry for unknown outcomes | Real | Crash, 429, timeout, duplicate, retry tests | Not started | |
+| 2.4b | Publish now or later: text and media | Official provider, off by default; mock provider for the demo | Mixed | Contract tests, live posts | In progress | Text posts through the mock: `packages/core/src/publishing.test.ts`, checked in the browser. Media comes with milestone 4, real publishing with milestone 5 |
+| 2.4c | Status, errors, retries, no duplicates | Attempt records, atomic claim, confirmed retry for unknown outcomes | Real | Crash, 429, timeout, duplicate, retry tests | In progress | `packages/core/src/publishing.test.ts`: crash, 429, timeout, duplicates, confirmed retry. Tests on real PostgreSQL and Redis run in CI, not yet run |
 | 2.5a | Replies to comments on own posts | Real AI draft; mock comments and sending | Mixed | Approval and send tests | Not started | |
 | 2.5b | Comments on other posts | Same, or paste a post's text | Mixed | Approval and send tests | Not started | |
 | 2.5c | Messages to new connections | Real AI draft; mock connections and sending | Mixed | Approval and send tests | Not started | |
@@ -58,13 +58,13 @@ Numbers follow the sections of the project brief.
 | 3.1a | Everything on Railway | Public web; private API, worker, PostgreSQL and Redis | Deployment check | In progress | Both images build in CI and do not run as root; not deployed |
 | 3.1b | OpenRouter | One server-side client | Code search | Not started | |
 | 3.1c | Evaluate Postiz | `docs/decisions/001-publishing.md` | Document | Working | `docs/decisions/001-publishing.md` |
-| 3.1d | Own jobs and scheduling | BullMQ and our worker | Reconciliation test | Not started | |
+| 3.1d | Own jobs and scheduling | BullMQ and our worker | Reconciliation test | In progress | `packages/core/src/publishing.test.ts`; queue test `publishing.int.test.ts` runs in CI, not yet run |
 | 3.1e | GitHub | Private repository with CI | CI run | Working | CI green on commit `7999a03` (reported by the owner) |
 | 3.2a | APEX branding | One theme file | Visual review | In progress | Current pages checked in the browser |
 | 3.2b | Responsive, consistent, clear navigation | Shared components | Browser checks at 3 sizes | In progress | All current pages checked at phone width; posts, editor and calendar at tablet width; full check in milestone 7 |
 | 3.2c | Loading, success, error, empty states | Shared state components | Browser checks | In progress | `components/ui.tsx`, used on every page that loads data |
 | 3.3a | Credentials, storage, modules, migrations | Validated config, bucket, packages, Drizzle | Startup and migration tests | In progress | `config.test.ts`, `db.test.ts`, `db.int.test.ts` on PostgreSQL 18 in CI |
-| 3.3b | Jobs, retries, logging, monitoring | Redacted logs, health, heartbeat, email alerts | Redaction, alert and health tests | In progress | Redaction, health and heartbeat tests |
+| 3.3b | Jobs, retries, logging, monitoring | Redacted logs, health, heartbeat, email alerts | Redaction, alert and health tests | In progress | Redaction, health and heartbeat tests; alert tests in `packages/core/src/publishing.test.ts`. Real alert emails not tested |
 | 3.3c | Tests, cost-efficient models | Test suite; model and cost per request | CI, `docs/AI_MODELS.md` | Not started | |
 | 3.3d | Private networking, separate environments | Two Railway environments | Configuration checklist | In progress | `docs/DEPLOYMENT.md` |
 

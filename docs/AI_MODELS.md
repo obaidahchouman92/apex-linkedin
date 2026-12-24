@@ -31,10 +31,12 @@ After an image is made, the light model looks at the image itself and writes a s
 
 ## Not checked yet
 
-The quality of the answers has not been compared between models. Topics, hooks, calls to action and descriptions of images have not been recorded with a real model.
+The quality of the answers has not been compared between models. Topics, hooks and calls to action have not been recorded with a real model.
 
 ## Live checks
 
 The owner ran live requests on 22 December 2026: a draft, an image, an infographic and a carousel, in 3 to 14 seconds each. Voice to text also worked live, on Railway.
 
 On 23 December the owner asked the assistant the brief's four example questions on Railway. The answers used the saved data, and said that statistics are samples. Recommendations used the right numbers and said that three posts are too few. An answer to a message that asks for a password politely refused and gave away nothing. One weakness: the assistant used a wrong page name, so the prompt now lists the exact names.
+
+The owner also created an image on Railway after the descriptions were added, and confirmed that the description was good.

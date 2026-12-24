@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { publishDuePost } from "@apex/core";
 import { schema } from "@apex/db";
 import { linkedInConnector } from "@apex/integrations";
 import type { LinkedInView, PostView } from "@apex/shared";
@@ -48,6 +49,10 @@ const finish = async (client: Client, query: Record<string, string>) =>
   (await client.get(`/api/linkedin/callback?${new URLSearchParams(query)}`)).headers.location;
 const connect = async (client: Client, code: string) => finish(client, { code, state: await start(client) });
 const view = async (client: Client): Promise<LinkedInView> => (await client.get("/api/linkedin")).json();
+
+const draft = async (client: Client): Promise<PostView> => (await client.post("/api/posts", { body: "Where to?" })).json().post;
+const target = (client: Client, post: PostView, provider: string) =>
+  client.post(`/api/posts/${post.id}/target`, { revision: post.revision, provider });
 
 describe("connecting", () => {
   it("connects, shows the name, and never shows or logs the token", async () => {
@@ -113,9 +118,6 @@ describe("connecting", () => {
 });
 
 describe("choosing where a post goes", () => {
-  const draft = async (client: Client): Promise<PostView> => (await client.post("/api/posts", { body: "Where to?" })).json().post;
-  const target = (client: Client, post: PostView, provider: string) =>
-    client.post(`/api/posts/${post.id}/target`, { revision: post.revision, provider });
 
   it("allows LinkedIn only for a listed user with a connection", async () => {
     const mine = await target(a, await draft(a), "official");
@@ -133,6 +135,27 @@ describe("choosing where a post goes", () => {
     expect((await a.post(`/api/posts/${post.id}/target`, extra)).statusCode).toBe(400);
     const other = await draft(b);
     expect((await target(a, other, "official")).statusCode).toBe(404);
+  });
+});
+
+describe("the link to a published post", () => {
+  it("is shown for a real post only, and only to its owner", async () => {
+    const publish = async (provider: "mock" | "official", externalId: string) => {
+      const chosen = (await target(a, await draft(a), provider)).json().post as PostView;
+      const pending = (await a.post(`/api/posts/${chosen.id}/submit`, { revision: chosen.revision })).json().post as PostView;
+      expect((await a.post(`/api/posts/${chosen.id}/approve`, { contentHash: pending.contentHash, localTime: null })).statusCode).toBe(200);
+      const publisher = { publish: async () => ({ kind: "published" as const, externalId }) };
+      const realPublishing = { enabled: true, allowlist: ["a@example.com"] };
+      expect(await publishDuePost({ db: t.db, publishers: { mock: publisher, official: publisher }, realPublishing }, chosen.id)).toBe("published");
+      return chosen.id;
+    };
+    const url = async (client: Client, id: string) => (await client.get(`/api/posts/${id}`)).json().publication?.url;
+    const real = await publish("official", "urn:li:share:7012");
+    expect(await url(a, real)).toBe("https://www.linkedin.com/feed/update/urn:li:share:7012/");
+    expect((await b.get(`/api/posts/${real}`)).statusCode).toBe(404);
+    // LinkedIn did not give an ID, or the post was only simulated.
+    expect(await url(a, await publish("official", "not returned"))).toBeNull();
+    expect(await url(a, await publish("mock", "urn:li:share:7012"))).toBeNull();
   });
 });
 

@@ -154,6 +154,11 @@ export function StatusBadge({ status, provider }: { status: PostStatus; provider
   );
 }
 
+/** For a post that is only simulated. */
+export function MockTag() {
+  return <span className="inline-block rounded-pill border border-ink/25 bg-surface px-2 text-xs font-medium text-ink">Mock</span>;
+}
+
 /** Links that look like buttons. */
 export const buttonLink =
   "inline-flex min-h-11 items-center justify-center rounded-pill bg-ink px-5 py-2 text-sm font-medium text-white hover:bg-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link";

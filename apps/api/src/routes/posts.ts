@@ -20,6 +20,7 @@ import {
   calendarQuery,
   createPostInput,
   findRestricted,
+  linkedInPostUrl,
   type MediaView,
   postQuery,
   type PostView,
@@ -64,6 +65,7 @@ function publicationView(publication: Publication, timeZone: string): Publicatio
     attempts: publication.attemptCount,
     error: publication.errorCode && PUBLISH_ERRORS[publication.errorCode],
     nextAttemptLocal: publication.nextAttemptAt && toLocalTime(publication.nextAttemptAt, timeZone),
+    url: publication.state === "published" && publication.provider === "official" ? linkedInPostUrl(publication.externalId) : null,
   };
 }
 

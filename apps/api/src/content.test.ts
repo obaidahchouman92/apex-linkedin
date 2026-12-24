@@ -209,6 +209,24 @@ describe("posts and calendar", () => {
     expect((await a.post("/api/posts", { body: "x".repeat(3001) })).statusCode).toBe(400);
   });
 
+  it("starts with the time zone of the device, and never replaces a choice", async () => {
+    const client = await t.signedInUser("device@example.com");
+    const zone = async () => (await client.get("/api/me")).json().timeZone;
+    const device = (timeZone: string) => client.put("/api/me/time-zone/device", { timeZone });
+    expect(await zone()).toBe("UTC");
+    expect((await device("Mars/Base")).statusCode).toBe(400);
+    expect((await device("Europe/Berlin")).json()).toEqual({ changed: true });
+    expect(await zone()).toBe("Europe/Berlin");
+    // Travelling does not move the user's clock.
+    expect((await device("Asia/Tokyo")).json()).toEqual({ changed: false });
+    expect(await zone()).toBe("Europe/Berlin");
+    // UTC can also be a choice.
+    await client.put("/api/me/time-zone", { timeZone: "UTC" });
+    expect((await device("Asia/Tokyo")).json()).toEqual({ changed: false });
+    expect(await zone()).toBe("UTC");
+    expect((await t.browser().put("/api/me/time-zone/device", { timeZone: "Asia/Tokyo" })).statusCode).toBe(401);
+  });
+
   it("puts a post on the right day in the user's time zone", async () => {
     const client = await t.signedInUser("tokyo@example.com");
     expect((await client.put("/api/me/time-zone", { timeZone: "Mars/Base" })).statusCode).toBe(400);

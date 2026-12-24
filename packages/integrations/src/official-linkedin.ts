@@ -12,12 +12,13 @@ const LATER: PublishResult = { kind: "retry", code: "unavailable" };
 
 /**
  * LinkedIn's "little text format" gives some characters a meaning, such as a mention.
- * Everything is escaped, except a # that starts a hashtag.
+ * Everything is escaped, except a # that starts a hashtag: after a space, an opening bracket or a quote.
+ * Call this once, right before sending. The app stores and approves the text without escapes.
  * https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/little-text-format
  */
 export function toLittleText(text: string): string {
   // The first part matches a hashtag and keeps it. The second part matches every other special character.
-  return text.replace(/((?<!\S)#[\p{L}\p{N}]+)|[\\|{}@[\]()<>#*_~]/gu, (found, hashtag?: string) => hashtag ?? `\\${found}`);
+  return text.replace(/((?<![^\s([{"'“‘«„])#[\p{L}\p{N}\p{M}]+)|[\\|{}@[\]()<>#*_~]/gu, (found, hashtag?: string) => hashtag ?? `\\${found}`);
 }
 
 /** What an error answer means when we know that no post was created. */

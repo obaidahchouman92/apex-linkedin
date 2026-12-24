@@ -75,6 +75,32 @@ describe("the post", () => {
     expect(toLittleText("@[Fake](urn:li:person:1)")).toBe("\\@\\[Fake\\]\\(urn:li:person:1\\)");
   });
 
+  it("keeps hashtags in brackets or quotes, and with accents of every kind", () => {
+    expect(toLittleText('(#growth) "#sales" [#ai]')).toBe('\\(#growth\\) "#sales" \\[#ai\\]');
+    // The accent can be a separate character, for example in text copied from a Mac.
+    expect(toLittleText("#Cafe\u0301 #हिन्दी")).toBe("#Cafe\u0301 #हिन्दी");
+    expect(toLittleText("#tag_name a#b &#39;")).toBe("#tag\\_name a\\#b &\\#39;");
+  });
+
+  it("escapes the text exactly once, also when the same post is sent again", async () => {
+    const body = "Save 4 hours (really) a_week \\ #automation";
+    const expected = "Save 4 hours \\(really\\) a\\_week \\\\ #automation";
+    const service = publisher(() => new Response(null, { status: 429 }), created);
+    const post = input({ body });
+    expect((await service.publish(post)).kind).toBe("retry");
+    expect((await service.publish(post)).kind).toBe("published");
+    expect([sent(0).commentary, sent(1).commentary]).toEqual([expected, expected]);
+    // What the user wrote and approved stays as it was.
+    expect(post.body).toBe(body);
+    // Removing one layer of escaping, as LinkedIn does, gives back the approved text.
+    expect(sent(0).commentary.replace(/\\(.)/g, "$1")).toBe(body);
+  });
+
+  it("does not escape the description of an image, which is plain text", async () => {
+    await publisher(slot("image"), () => new Response(null, { status: 201 })).publish(input({ media: { ...image, altText: "A chart (2026)" } }));
+    expect(sent(2).content.media.altText).toBe("A chart (2026)");
+  });
+
   it("uploads an image first, then posts it with its description", async () => {
     const result = await publisher(slot("image"), () => new Response(null, { status: 201 })).publish(input({ media: image }));
     expect(result.kind).toBe("published");

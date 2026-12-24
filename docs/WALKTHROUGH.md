@@ -124,7 +124,7 @@ stateDiagram-v2
 - **Editing cancels approval. Moving the time does not,** because the content is the same.
 - **Each action locks the post first,** so two clicks at the same moment cannot both succeed.
 - **Every change raises a revision number,** so an old browser tab cannot overwrite newer text.
-- **Times are stored as exact moments** and shown in the user's time zone. A time that is skipped when clocks go forward is refused. See `time.ts`.
+- **Times are stored as exact moments** and shown in the user's time zone. A new account takes the time zone of the device once. After that, only the user changes it. A time that is skipped when clocks go forward is refused. See `time.ts`.
 - **Search uses PostgreSQL.** It finds different forms of a word, such as "automating" and "automated". No extra search service is needed.
 - **The database also protects ownership.** A version can only belong to a post of the same user.
 - **Posts are shown as plain text,** so nothing written in a post can run as code.

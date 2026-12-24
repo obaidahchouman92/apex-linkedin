@@ -19,13 +19,13 @@ Checked against official LinkedIn documentation on 22 December 2026. One live te
 
 - Use `POST https://api.linkedin.com/rest/posts`. The [Posts API](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api?view=li-lms-2026-11) says it replaces `ugcPosts`.
 - Required headers: `Authorization`, `Linkedin-Version: YYYYMM`, `X-Restli-Protocol-Version: 2.0.0`, `Content-Type: application/json`.
-- Success is `201`, with the post ID in the `x-restli-id` response header.
+- Success is `201`, with the post ID in the `x-restli-id` response header. We save it and link to `https://www.linkedin.com/feed/update/<post ID>/`. LinkedIn documents this address for `ugcPost` IDs only, so for `share` IDs it needs a live check.
 - [Visibility](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/post-api-schema?view=li-lms-2026-11) can be `CONNECTIONS`, `PUBLIC`, `LOGGED_IN` or `CONTAINER`.
 - [Documents](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/documents-api?view=li-lms-2026-11): PDF, PPT, PPTX, DOC or DOCX, up to 100 MB and 300 pages.
 - [Images](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/images-api?view=li-lms-2026-11): JPG, PNG or GIF, under 36,152,320 pixels.
 - Upload first, then post: `POST /rest/images?action=initializeUpload` or `/rest/documents?action=initializeUpload`, then send the file to the returned address, then use the returned ID in `content.media`.
 - We cannot ask whether LinkedIn has finished processing a file. Reading images needs more than `w_member_social`, and the documentation does not say that we must wait.
-- [Text format](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/little-text-format?view=li-lms-2026-11): the characters `| { } @ [ ] ( ) < > # \ * _ ~` need a backslash. We keep the `#` that starts a hashtag, and escape the rest. Mentions are therefore plain text.
+- [Text format](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/little-text-format?view=li-lms-2026-11): the characters `| { } @ [ ] ( ) < > # \ * _ ~` need a backslash. We keep the `#` that starts a hashtag after a space, an opening bracket or a quote, and escape the rest. This happens once, right before sending. Mentions are therefore plain text.
 - Version `202601` is retired on 15 January 2027. We use `202611`, confirmed by the live post.
 
 ## Access tokens

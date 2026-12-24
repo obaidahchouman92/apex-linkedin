@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { InlineForm } from "../../../components/inline-form.tsx";
-import { Alert, Button, Card, Empty, Loading, PageHeader, Select, StatusBadge } from "../../../components/ui.tsx";
+import { Alert, Button, Card, Empty, Loading, MockTag, PageHeader, Select, StatusBadge } from "../../../components/ui.tsx";
 import { api } from "../../../lib/api.ts";
 import { formatLocal } from "../../../lib/format.ts";
 import { useApi } from "../../../lib/use-api.ts";
@@ -59,12 +59,19 @@ export function Calendar({ today, timeZone }: { today: string; timeZone: string 
       {data && view === "month" && <MonthGrid month={month} today={today} posts={posts} />}
       {/* Seven columns do not fit on a phone, so the list is always shown there. */}
       {data && <PostList posts={posts} className={view === "month" ? "md:hidden" : ""} />}
+      {posts.some((post) => post.provider === "mock") && (
+        <p className="text-sm text-muted">Posts marked “Mock” are only simulated. They never go to LinkedIn.</p>
+      )}
       <TimeZoneCard timeZone={timeZone} onSaved={reload} />
     </>
   );
 }
 
-function MonthGrid({ month, today, posts }: { month: string; today: string; posts: PostView[] }) {
+/** A published post already says "Published (Mock)". */
+const needsTag = (post: PostView) => post.provider === "mock" && post.status !== "published";
+const fullLabel = (post: PostView) => (needsTag(post) ? `${post.statusLabel} (Mock)` : post.statusLabel);
+
+export function MonthGrid({ month, today, posts }: { month: string; today: string; posts: PostView[] }) {
   return (
     <div className="hidden overflow-hidden rounded-card border border-line bg-surface md:block">
       <div aria-hidden className="grid grid-cols-7 border-b border-line text-center text-xs font-medium text-muted">
@@ -93,10 +100,15 @@ function MonthGrid({ month, today, posts }: { month: string; today: string; post
                   <Link
                     key={post.id}
                     href={`/posts/${post.id}`}
-                    title={`${post.statusLabel}: ${post.body.slice(0, 100)}`}
+                    title={`${fullLabel(post)}: ${post.body.slice(0, 100)}`}
                     className="truncate rounded-md bg-line px-1.5 py-1 text-xs hover:bg-accent focus-visible:outline-2 focus-visible:outline-link"
                   >
-                    {post.scheduledLocal?.slice(11)} <span className="sr-only">{post.statusLabel}: </span>
+                    {post.scheduledLocal?.slice(11)} <span className="sr-only">{fullLabel(post)}: </span>
+                    {post.provider === "mock" && (
+                      <span aria-hidden>
+                        <MockTag />{" "}
+                      </span>
+                    )}
                     {post.body}
                   </Link>
                 ))}
@@ -108,7 +120,7 @@ function MonthGrid({ month, today, posts }: { month: string; today: string; post
   );
 }
 
-function PostList({ posts, className }: { posts: PostView[]; className: string }) {
+export function PostList({ posts, className }: { posts: PostView[]; className: string }) {
   if (posts.length === 0) {
     return (
       <div className={className}>
@@ -126,6 +138,7 @@ function PostList({ posts, className }: { posts: PostView[]; className: string }
           >
             <span className="flex flex-wrap items-center gap-3 text-sm">
               <StatusBadge status={post.status} provider={post.provider} />
+              {needsTag(post) && <MockTag />}
               {post.scheduledLocal && formatLocal(post.scheduledLocal)}
             </span>
             <span className="line-clamp-2 text-sm break-words">{post.body}</span>

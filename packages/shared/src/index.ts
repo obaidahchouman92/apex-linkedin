@@ -25,6 +25,11 @@ export function statusLabel(status: PostStatus, provider: PostProvider): string 
   return status === "published" && provider === "mock" ? "Published (Mock)" : STATUS_LABELS[status];
 }
 
+/** Null for simulated posts, and when LinkedIn did not return an ID. */
+export function linkedInPostUrl(id: string | null): string | null {
+  return id && /^urn:li:(share|ugcPost):\d+$/.test(id) ? `https://www.linkedin.com/feed/update/${id}/` : null;
+}
+
 /** Reasons a publication can fail, in words for the user. */
 export const PUBLISH_ERRORS = {
   rate_limited: "LinkedIn asked us to wait before sending more.",
@@ -152,6 +157,8 @@ export type PublicationView = {
   error: string | null;
   /** When we try again, on the user's clock. */
   nextAttemptLocal: string | null;
+  /** Where the post is on LinkedIn. Null unless it was published for real. */
+  url: string | null;
 };
 export type LinkedInView = {
   /** False for the demo account, and when this server has no LinkedIn app. */

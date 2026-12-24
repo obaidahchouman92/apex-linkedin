@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, ne } from "drizzle-orm";
+import { and, desc, eq, gt, ne, notExists } from "drizzle-orm";
 import type { Db } from "./client.ts";
 import { analyticsScope } from "./analytics-scope.ts";
 import { assistantScope } from "./assistant-scope.ts";
@@ -6,6 +6,8 @@ import { contentScope } from "./content-scope.ts";
 import { engagementScope } from "./engagement-scope.ts";
 import { linkedInScope } from "./linkedin-scope.ts";
 import { auditEvent, session, user } from "./schema.ts";
+
+const TIME_ZONE_CHOSEN = "time_zone_chosen";
 
 /**
  * The only way application code reads or changes user-owned data.
@@ -36,6 +38,20 @@ function createScope(db: Db, userId: string) {
       },
       setTimeZone: async (timeZone: string) => {
         await db.update(user).set({ timeZone, updatedAt: new Date() }).where(eq(user.id, userId));
+        await db.insert(auditEvent).values({ userId, action: TIME_ZONE_CHOSEN });
+      },
+      /** Replaces only the initial UTC, never a choice. Not for the demo account, because its visitors share one clock. */
+      setDeviceTimeZone: async (timeZone: string) => {
+        const chosen = db
+          .select({ id: auditEvent.id })
+          .from(auditEvent)
+          .where(and(eq(auditEvent.userId, userId), eq(auditEvent.action, TIME_ZONE_CHOSEN)));
+        const changed = await db
+          .update(user)
+          .set({ timeZone, updatedAt: new Date() })
+          .where(and(eq(user.id, userId), eq(user.timeZone, "UTC"), eq(user.isDemo, false), ne(user.timeZone, timeZone), notExists(chosen)))
+          .returning({ id: user.id });
+        return changed.length > 0;
       },
     },
     sessions: {

@@ -117,6 +117,12 @@ describe("publishing", () => {
     expect(await scope.posts.get(post.id)).toMatchObject({ status: "published", provider: "official" });
   });
 
+  it("saves the ID that LinkedIn gave the post", async () => {
+    const post = await officialPost();
+    await publish(post.id);
+    expect(await scope.publications.latest(post.id)).toMatchObject({ state: "published", externalId: "urn:li:share:1" });
+  });
+
   it("sends each person's post with their own connection when everyone may publish", async () => {
     const everyone = { enabled: true, allowlist: ["*"] };
     const first = await officialPost();

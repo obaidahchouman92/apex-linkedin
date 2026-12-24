@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { api } from "../lib/api.ts";
 import type { Me } from "../lib/session.ts";
 import { AssistantPanel } from "./assistant-panel.tsx";
@@ -27,6 +27,19 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [clock, setClock] = useState(0);
+
+  // A new account starts in UTC. The server uses the device's zone only if the user has not chosen one.
+  const needsZone = me.timeZone === "UTC" && !me.isDemo;
+  useEffect(() => {
+    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+    if (!needsZone || !timeZone || timeZone === "UTC") return;
+    void api<{ changed: boolean }>("me/time-zone/device", { method: "PUT", body: { timeZone } }).then((result) => {
+      if (!result.ok || !result.data.changed) return;
+      router.refresh();
+      setClock((value) => value + 1);
+    });
+  }, [needsZone, router]);
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
@@ -80,7 +93,8 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
           </div>
         </div>
       </div>
-      <main id="content" className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-5 pt-8 pb-24 sm:px-8">
+      {/* A new key loads the page's times again after the zone was set. */}
+      <main key={clock} id="content" className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-5 pt-8 pb-24 sm:px-8">
         {me.isDemo && (
           <p className="rounded-[var(--apex-radius-sm)] border border-line bg-surface px-4 py-3 text-sm">
             <strong>Shared demo account.</strong> Other visitors can see what you write here, so do not enter private information.

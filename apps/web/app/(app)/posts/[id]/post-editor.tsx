@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { InlineForm } from "../../../../components/inline-form.tsx";
 import { PostPreview, PostText } from "../../../../components/post-text.tsx";
-import { Alert, Button, Card, Field, Loading, PageHeader, StatusBadge } from "../../../../components/ui.tsx";
+import { Alert, Button, buttonLink, Card, Field, Loading, PageHeader, StatusBadge } from "../../../../components/ui.tsx";
 import { api } from "../../../../lib/api.ts";
 import { formatLocal } from "../../../../lib/format.ts";
 import { useApi } from "../../../../lib/use-api.ts";
@@ -224,6 +224,11 @@ function NextStep({ post, publication, timeZone, changed, busy, send, click }: N
           ? "This was a simulation. Nothing was sent to LinkedIn."
           : "This post is on LinkedIn. To change it, use LinkedIn."}
       </p>
+      {publication?.url && (
+        <a href={publication.url} target="_blank" rel="noopener noreferrer" className={`${buttonLink} self-start`}>
+          View on LinkedIn<span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      )}
     </Card>
   );
 }

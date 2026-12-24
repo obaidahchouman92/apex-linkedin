@@ -35,6 +35,8 @@ describe("demo account", () => {
     await reset();
     const client = await signIn();
     expect((await client.get("/api/me")).json()).toMatchObject({ isDemo: true, twoFactorEnabled: false });
+    // One visitor's device must not change the clock for the others.
+    expect((await client.put("/api/me/time-zone/device", { timeZone: "Asia/Tokyo" })).json()).toEqual({ changed: false });
     const { posts } = (await client.get("/api/posts")).json();
     expect(new Set(posts.map((post: { status: string }) => post.status))).toEqual(new Set(["draft", "pending_approval", "scheduled", "published", "failed"]));
     expect((await client.get("/api/analytics?days=30")).json()).toMatchObject({ published: { real: 0, mock: 4 } });

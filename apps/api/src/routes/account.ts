@@ -26,6 +26,12 @@ export function accountRoutes(app: FastifyInstance) {
     return reply.code(204).send();
   });
 
+  /** Sent by the browser once, so the first schedule already uses the user's own clock. */
+  app.put("/api/me/time-zone/device", async (request) => {
+    const { scope } = request.requireUser();
+    return { changed: await scope.account.setDeviceTimeZone(parse(timeZoneInput, request.body).timeZone) };
+  });
+
   app.get("/api/sessions", async (request) => {
     const { scope, sessionId, user } = request.requireUser();
     const all = await scope.sessions.list();

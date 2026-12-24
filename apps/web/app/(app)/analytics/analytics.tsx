@@ -28,8 +28,8 @@ export function Analytics() {
         </Select>
       </PageHeader>
       <Alert kind="info">
-        <strong>Mock:</strong> impressions, reactions, comments and shares are sample numbers, because LinkedIn does not
-        share them with this app. The number of published posts is real.
+        <strong>Mock:</strong> impressions, reactions, comments and shares are sample numbers for simulated posts. Posts
+        published on LinkedIn are counted, but have no statistics here, because LinkedIn does not share them with this app.
       </Alert>
       {error && <Alert kind="error">{error}</Alert>}
       {!data && !error && <Loading label="Loading analytics" />}
@@ -60,12 +60,16 @@ export function Report({ view }: { view: AnalyticsView }) {
         ))}
       </dl>
       {best.length === 0 ? (
-        <Empty>No numbers for this period yet. They appear about 30 seconds after a post is published.</Empty>
+        <Empty>
+          {published.real > 0 && published.mock === 0
+            ? "Your posts in this period are on LinkedIn. LinkedIn does not share their statistics with this app, so there are no numbers to show."
+            : "No numbers for this period yet. They appear about 30 seconds after a post is simulated."}
+        </Empty>
       ) : (
         <>
           <Card
             title="Performance over time (Mock)"
-            description={`What your posts gained each day, in your time zone (${timeZone}). Engagement is reactions, comments and shares together.`}
+            description={`What your simulated posts gained each day, in your time zone (${timeZone}). Engagement is reactions, comments and shares together.`}
           >
             <div className="grid gap-8 lg:grid-cols-2">
               <DayChart title="Impressions" unit="impressions" points={daily.map((day) => ({ day: day.day, value: day.impressions }))} />
@@ -79,7 +83,7 @@ export function Report({ view }: { view: AnalyticsView }) {
               />
             </details>
           </Card>
-          <Card title="Best posts (Mock)" description="Ordered by engagement in this period.">
+          <Card title="Best posts (Mock)" description="Simulated posts only, ordered by engagement in this period.">
             <ol className="flex flex-col divide-y divide-line">
               {best.map((post) => (
                 <li key={post.id} className="flex flex-col gap-1 py-3">

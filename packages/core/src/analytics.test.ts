@@ -3,9 +3,10 @@ import { openLocalDb } from "@apex/db/local";
 import { type DailyMetrics, type MetricsProvider, mockLinkedIn, mockMetrics } from "@apex/integrations";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { analyticsView, refreshMetrics } from "./analytics.ts";
+import { approvePost, createPost, postHash, setPostTarget, submitPost } from "./posts.ts";
 import { publishDuePost } from "./publishing.ts";
 import { toInstant } from "./time.ts";
-import { addUser, approvedPost } from "./test-users.ts";
+import { addConnection, addUser, approvedPost } from "./test-users.ts";
 
 let handle: DbHandle;
 let scope: UserScope;
@@ -20,6 +21,17 @@ const publish = async (owner = scope, body = "Hello", at = PUBLISHED) => {
   const post = await approvedPost(owner, body, at);
   await publishDuePost({ db: handle.db, publishers: { mock: mockLinkedIn() }, now: () => at }, post.id);
   return post.id;
+};
+/** A post that a pretend LinkedIn accepted as a real one. */
+const publishForReal = async (body: string, at = PUBLISHED) => {
+  await addConnection(scope, "member-1", at);
+  const draft = await createPost(scope, body);
+  const target = await setPostTarget(scope, draft.id, draft.revision, "official");
+  const pending = await submitPost(scope, draft.id, target.revision);
+  await approvePost(scope, draft.id, { contentHash: postHash(pending), localTime: null }, at);
+  const official = { publish: async () => ({ kind: "published" as const, externalId: "urn:li:share:1" }) };
+  await publishDuePost({ db: handle.db, publishers: { official }, realPublishing: { enabled: true, allowlist: ["*"] }, now: () => at }, draft.id);
+  return draft.id;
 };
 /** Fixed running totals per post. */
 const fixed = (numbers: Record<string, DailyMetrics[]>): MetricsProvider => ({ source: "mock", fetch: async ({ id }) => numbers[id] ?? [] });
@@ -40,6 +52,28 @@ it("adds up daily gains, not running totals", async () => {
   expect(view.daily.slice(-3)).toEqual([day("2027-03-08", 100, 5), day("2027-03-09", 90, 24, 2), day("2027-03-10", 10, 1, 0, 1)]);
   expect(view.best.map((post) => [post.body, post.reactions + post.comments + post.shares])).toEqual([["Post B", 20], ["Post A", 13]]);
   expect(view.formats).toEqual([{ format: "text", posts: 2, impressions: 200, reactions: 30, comments: 2, shares: 1 }]);
+});
+
+it("never invents numbers for a post that is really on LinkedIn, and leaves it out of totals and rankings", async () => {
+  const real = await publishForReal("Real post");
+  const mock = await publish(scope, "Simulated post");
+  const asked: string[] = [];
+  const metrics: MetricsProvider = {
+    source: "mock",
+    fetch: async ({ id }) => (asked.push(id), [day("2027-03-08", 100, 5), day("2027-03-10", 100, 5)]),
+  };
+  await refreshMetrics({ db: handle.db, metrics }, NOW);
+  expect(asked).toContain(mock);
+  expect(asked).not.toContain(real);
+
+  // Numbers that an earlier version saved for a real post do not count either.
+  await scope.analytics.replace(real, [{ ...day("2027-03-09", 9_000, 900), source: "mock" }]);
+  const view = await analyticsView(scope, 7, NOW);
+  expect(view.published).toEqual({ real: 1, mock: 1 });
+  expect(view.totals).toEqual({ impressions: 100, reactions: 5, comments: 0, shares: 0 });
+  expect(view.daily.find((row) => row.day === "2027-03-09")).toEqual(day("2027-03-09", 0, 0));
+  expect(view.best.map((post) => post.id)).toEqual([mock]);
+  expect(view.formats).toMatchObject([{ format: "text", posts: 1, impressions: 100 }]);
 });
 
 it("counts only what happened inside the period", async () => {

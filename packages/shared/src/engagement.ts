@@ -80,6 +80,7 @@ export type AnalyticsView = {
   /** Where the numbers come from. There is no real source yet. */
   source: "mock";
   published: { real: number; mock: number };
+  /** All numbers below cover simulated posts only. */
   totals: Metrics;
   /** One entry per day in the user's time zone, including days without activity. */
   daily: (Metrics & { day: string })[];

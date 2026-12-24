@@ -225,7 +225,7 @@ stateDiagram-v2
 | Part | Real | Mock |
 |---|---|---|
 | Engagement | AI drafts, approval, pasted posts | Incoming activity and sending |
-| Analytics | Number of published posts, all calculations | Impressions, reactions, comments, shares |
+| Analytics | Number of published posts, all calculations | Impressions, reactions, comments, shares, for simulated posts only |
 | Assistant | Answers from the user's own data | Nothing, but it says when the data is a mock |
 
 LinkedIn does not open comments, messages or statistics to an app like ours. The reasons and links are in `docs/LINKEDIN_API.md`. Both mocks sit behind an interface in `packages/integrations/src/mock-engagement.ts`, so a real source could replace them.

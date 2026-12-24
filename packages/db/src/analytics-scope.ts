@@ -6,8 +6,17 @@ import { mediaAsset, post, postMedia, postMetricSnapshot as snapshot, publicatio
 type NewSnapshot = Omit<typeof snapshot.$inferSelect, "userId">;
 const METRICS = ["impressions", "reactions", "comments", "shares"] as const;
 
-/** The numbers of one user's posts. Part of `userScope`. */
+/**
+ * The numbers of one user's posts. Part of `userScope`.
+ * All numbers are samples, so they count only for simulated posts, never for posts that are really on LinkedIn.
+ */
 export function analyticsScope(db: Db, userId: string) {
+  const simulated = () =>
+    db
+      .select({ id: publication.postId })
+      .from(publication)
+      .where(and(eq(publication.userId, userId), eq(publication.state, "published"), eq(publication.provider, "mock")));
+
   /** Snapshots hold running totals. The difference to the day before is what happened on that day. */
   const gains = () => {
     const gain = (name: (typeof METRICS)[number]) =>
@@ -22,7 +31,7 @@ export function analyticsScope(db: Db, userId: string) {
         shares: gain("shares"),
       })
       .from(snapshot)
-      .where(eq(snapshot.userId, userId))
+      .where(and(eq(snapshot.userId, userId), inArray(snapshot.postId, simulated())))
       .as("gains");
   };
   const sums = (from: ReturnType<typeof gains>) => {

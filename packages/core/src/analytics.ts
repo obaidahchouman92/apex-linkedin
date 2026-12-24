@@ -18,7 +18,7 @@ function add(a: Metrics, b: Metrics): Metrics {
 }
 
 /**
- * Runs in the worker. Days follow the owner's time zone. A post needs new numbers when today is missing,
+ * Runs in the worker, for simulated posts only. A post on LinkedIn never gets sample numbers. Days follow the owner's time zone. A post needs new numbers when today is missing,
  * or when its days no longer match, because the owner changed the time zone.
  */
 export async function refreshMetrics(deps: { db: Db; metrics: MetricsProvider }, now = new Date()): Promise<number> {

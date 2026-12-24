@@ -13,6 +13,15 @@ const view: AnalyticsView = {
   formats: [{ format: "text", posts: 1, ...gained }],
 };
 
+it("explains why posts on LinkedIn have no numbers, instead of asking the user to wait", () => {
+  const empty = { ...view, totals: nothing, daily: [{ day: "2026-12-23", ...nothing }], best: [], formats: [] };
+  const render = (published: AnalyticsView["published"]) => renderToStaticMarkup(createElement(Report, { view: { ...empty, published } }));
+  expect(render({ real: 2, mock: 0 })).toContain("LinkedIn does not share their statistics with this app");
+  expect(render({ real: 2, mock: 0 })).not.toContain("30 seconds");
+  expect(render({ real: 2, mock: 1 })).toContain("30 seconds");
+  expect(render({ real: 0, mock: 0 })).toContain("30 seconds");
+});
+
 it("names the user's time zone, and shows the same days in the best day, the range and the table", () => {
   const html = renderToStaticMarkup(createElement(Report, { view }));
   expect(html).toContain("in your time zone (America/Vancouver)");

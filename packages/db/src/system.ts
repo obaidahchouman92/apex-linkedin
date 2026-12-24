@@ -45,7 +45,7 @@ export const system = {
     return row ?? null;
   },
 
-  /** Posts published since then, with the owner's time zone and the first and last day that have numbers. */
+  /** Simulated posts published since then, with the owner's time zone and the first and last day that have numbers. */
   metricDays: (db: Db, since: Date) =>
     db
       .select({
@@ -58,7 +58,7 @@ export const system = {
       .from(publication)
       .innerJoin(user, eq(user.id, publication.userId))
       .leftJoin(postMetricSnapshot, eq(postMetricSnapshot.postId, publication.postId))
-      .where(and(eq(publication.state, "published"), gte(publication.publishedAt, since)))
+      .where(and(eq(publication.state, "published"), eq(publication.provider, "mock"), gte(publication.publishedAt, since)))
       .groupBy(publication.id, user.id),
 
   alerts: {

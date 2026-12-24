@@ -11,7 +11,7 @@ export function analyticsRoutes(app: FastifyInstance, ai: Ai) {
   app.post("/api/analytics/recommendations", aiLimit, async (request) => {
     const { scope } = request.requireUser();
     const view = await analyticsView(scope, parse(analyticsQuery, request.query).days);
-    if (view.best.length === 0) throw new RuleError("conflict", "There are no numbers for this period yet. Publish a post first.");
+    if (view.best.length === 0) throw new RuleError("conflict", "There are no numbers for this period yet. They need at least one simulated post.");
     return { recommendations: await ai.recommendations(scope, view) };
   });
 }

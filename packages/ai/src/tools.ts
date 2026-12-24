@@ -100,11 +100,11 @@ export const TOOLS: Record<string, Tool> = {
     return { total, posts };
   }),
 
-  get_analytics: tool("Analytics (Mock)", "Totals, best posts and results by format for the last 7, 30 or 90 days. Only the number of published posts is real.", z.strictObject({ days: z.literal([7, 30, 90]) }), async ({ days }, { scope, now }) => {
+  get_analytics: tool("Analytics (Mock)", "Totals, best posts and results by format for the last 7, 30 or 90 days. Only the number of published posts is real. Posts published on LinkedIn have no statistics.", z.strictObject({ days: z.literal([7, 30, 90]) }), async ({ days }, { scope, now }) => {
     const view = await analyticsView(scope, days, now);
     const { published, totals, best, formats } = view;
     return {
-      source: "MOCK: impressions, reactions, comments and shares are invented sample numbers, not LinkedIn data. Say so in the answer.",
+      source: "MOCK: impressions, reactions, comments and shares are invented sample numbers for simulated posts, not LinkedIn data. Posts published on LinkedIn have no statistics and are not included. Say so in the answer.",
       days,
       published: { onLinkedIn: published.real, simulated: published.mock },
       totals: { ...totals, engagement: engagementOf(totals) },

@@ -9,8 +9,8 @@ export async function addUser(db: Db, isDemo = false) {
 }
 
 /** A connection with a made-up token. */
-export async function addConnection(scope: UserScope, memberId = "member-1") {
-  const expiresAt = new Date(Date.now() + 60 * 86_400_000);
+export async function addConnection(scope: UserScope, memberId = "member-1", from = new Date()) {
+  const expiresAt = new Date(from.getTime() + 60 * 86_400_000);
   const token = { tokenCiphertext: "sealed", tokenNonce: "nonce", tokenKeyVersion: 1 };
   await scope.linkedIn.save({ memberId, memberName: "Test Member", scopes: "w_member_social", expiresAt, ...token });
 }

@@ -167,7 +167,7 @@ export function createAi({ db, provider, models, caps, logger, now = () => new D
 
     async recommendations(scope: UserScope, { days, published, totals, best, formats }: AnalyticsView): Promise<Recommendation[]> {
       const { brand } = (await collectMaterial(scope, "")).data;
-      const metrics = { note: "Sample numbers", days, published, totals, formats, best: best.map((post) => ({ ...post, body: post.body.slice(0, 400) })) };
+      const metrics = { note: "Sample numbers for simulated posts only. Posts published on LinkedIn have no numbers.", days, published, totals, formats, best: best.map((post) => ({ ...post, body: post.body.slice(0, 400) })) };
       return (await chat(scope, "recommendations", recommendationsOutput, { metrics, brand })).recommendations;
     },
 

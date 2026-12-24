@@ -72,16 +72,19 @@ export function analyticsScope(db: Db, userId: string) {
             .innerJoin(publication, and(eq(publication.userId, post.userId), eq(publication.postId, post.id), eq(publication.state, "published")))
             .where(and(eq(post.userId, userId), inArray(post.id, ids))),
 
-    save: async (rows: NewSnapshot[]) => {
-      if (rows.length === 0) return;
-      await db
-        .insert(snapshot)
-        .values(rows.map((row) => ({ ...row, userId })))
-        .onConflictDoUpdate({
-          target: [snapshot.postId, snapshot.day],
-          set: Object.fromEntries(METRICS.map((name) => [name, sql.raw(`excluded.${name}`)])),
-          setWhere: eq(snapshot.userId, userId),
-        });
-    },
+    /** Replaces all numbers of one post, so no day from an earlier time zone stays behind. */
+    replace: (postId: string, rows: Omit<NewSnapshot, "postId">[]) =>
+      db.transaction(async (tx) => {
+        await tx.delete(snapshot).where(and(eq(snapshot.userId, userId), eq(snapshot.postId, postId)));
+        if (rows.length === 0) return;
+        await tx
+          .insert(snapshot)
+          .values(rows.map((row) => ({ ...row, postId, userId })))
+          .onConflictDoUpdate({
+            target: [snapshot.postId, snapshot.day],
+            set: Object.fromEntries(METRICS.map((name) => [name, sql.raw(`excluded.${name}`)])),
+            setWhere: eq(snapshot.userId, userId),
+          });
+      }),
   };
 }

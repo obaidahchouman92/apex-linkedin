@@ -26,6 +26,18 @@ export function toLocalTime(date: Date, timeZone: string): string {
     .toString({ smallestUnit: "minute" });
 }
 
+/** The date on the user's calendar at this moment, like 2027-03-08. */
+export const localDay = (date: Date, timeZone: string): string => toLocalTime(date, timeZone).slice(0, 10);
+
+/** The last `count` dates on the user's calendar, ending today, and the moment the first one began. */
+export function lastDays(count: number, timeZone: string, now: Date): { dates: string[]; since: Date } {
+  const first = Temporal.PlainDate.from(localDay(now, timeZone)).subtract({ days: count - 1 });
+  return {
+    dates: Array.from({ length: count }, (_, index) => first.add({ days: index }).toString()),
+    since: new Date(first.toZonedDateTime(timeZone).epochMilliseconds),
+  };
+}
+
 /** The first moment of a month, and of the next one, on the user's clock. */
 export function monthRange(month: string, timeZone: string): { from: Date; to: Date } {
   const first = Temporal.PlainYearMonth.from(month).toPlainDate({ day: 1 });

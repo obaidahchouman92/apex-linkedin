@@ -20,7 +20,7 @@
 - **A stored file can stay behind** if the storage fails while we delete it. It is private and no longer shown.
 - **Comments, messages and connections are samples, and answers are not sent.** LinkedIn does not open them to this app. The user can paste a real post, and copy an answer to LinkedIn.
 - **Impressions, reactions, comments and shares are invented numbers,** marked "Mock" everywhere. Only the number of published posts is real.
-- **Analytics count days in UTC,** not in the user's time zone.
+- **After a time zone change, analytics need up to about 30 seconds** until the worker has moved the numbers to the new days.
 - **The assistant can only read.** It answers after it has finished, not word by word, and it can still make mistakes. It lists what it looked at under each answer.
 - **The assistant searches posts by words,** so it can miss a post about the same topic in other words.
 - **The demo account is shared.** Visitors see what others wrote until the next reset. It cannot change its password, use 2FA or connect LinkedIn.

@@ -239,7 +239,7 @@ LinkedIn does not open comments, messages or statistics to an app like ours. The
 - **The assistant cannot do harm, even if someone tricks it.** No tool writes, sends or publishes. No tool takes a user ID, and none returns a token or a key.
 - **Answers use the same approval as posts.** Sending checks the approval itself, so no other code can skip it.
 - **Changing a text and changing it back still needs a new approval.**
-- **Statistics are stored as running totals per day.** The database calculates what each day added, so a missed day never counts twice.
+- **Statistics are stored as running totals per day.** The database calculates what each day added, so a missed day never counts twice. A day starts at midnight in the user's time zone.
 - **A problem with statistics never stops publishing.** The worker logs it and tries again.
 
 **For the demo:** choose "Load sample activity" on the Engagement page. One sample message tries to trick the AI into sending a password. Show that the draft ignores it.

@@ -76,13 +76,14 @@ export const engagementOf = ({ reactions, comments, shares }: Metrics) => reacti
 
 export type AnalyticsView = {
   days: number;
+  timeZone: string;
   /** Where the numbers come from. There is no real source yet. */
   source: "mock";
   published: { real: number; mock: number };
   totals: Metrics;
-  /** One entry per day in UTC, including days without activity. */
+  /** One entry per day in the user's time zone, including days without activity. */
   daily: (Metrics & { day: string })[];
-  best: (Metrics & { id: string; body: string; format: PostFormat; publishedAt: string })[];
+  best: (Metrics & { id: string; body: string; format: PostFormat; publishedLocal: string })[];
   formats: (Metrics & { format: PostFormat; posts: number })[];
 };
 export type Recommendation = { title: string; reason: string; action: string };

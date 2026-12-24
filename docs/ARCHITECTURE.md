@@ -83,7 +83,7 @@ A failed or unknown post causes one alert email. If the worker stops, the API se
 ### Other workflows
 
 - **Engagement:** sample or pasted item, AI answer, approval, simulated sending. The same approval rules as for posts.
-- **Statistics:** the worker saves one total per post and day. Charts show what each day added.
+- **Statistics:** the worker saves one total per post and day, in the user's time zone. After a time zone change it saves them again. Charts show what each day added.
 - **Assistant:** the model asks for data through ten read-only tools. The server runs them for the signed-in user only.
 
 ## Integrations

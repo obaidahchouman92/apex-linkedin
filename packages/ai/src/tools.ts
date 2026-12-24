@@ -108,7 +108,7 @@ export const TOOLS: Record<string, Tool> = {
       days,
       published: { onLinkedIn: published.real, simulated: published.mock },
       totals: { ...totals, engagement: engagementOf(totals) },
-      bestPosts: best.map(({ body, publishedAt, ...metrics }) => ({ ...metrics, engagement: engagementOf(metrics), text: cut(body, 200), publishedAt: publishedAt.slice(0, 10) })),
+      bestPosts: best.map(({ body, publishedLocal, ...metrics }) => ({ ...metrics, engagement: engagementOf(metrics), text: cut(body, 200), publishedOn: publishedLocal.slice(0, 10) })),
       formats,
     };
   }),

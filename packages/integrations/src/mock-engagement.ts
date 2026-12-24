@@ -11,7 +11,8 @@ export type IncomingItem = {
   content: string;
   receivedAt: Date;
 };
-export type MetricPost = { id: string; publishedAt: Date; hasMedia: boolean };
+/** Days are dates like 2027-03-08 on the user's calendar, so this code needs no time zone. */
+export type MetricPost = { id: string; publishedOn: string; hasMedia: boolean };
 export type DailyMetrics = Metrics & { day: string };
 
 /** Comments, messages and connections. LinkedIn does not open these to us, so only a mock exists. */
@@ -24,8 +25,8 @@ export interface EngagementProvider {
 /** Post statistics. LinkedIn gives them only to reviewed companies, so only a mock exists. */
 export interface MetricsProvider {
   source: "mock";
-  /** Running totals for each day since publication. */
-  fetch(post: MetricPost, now: Date): Promise<DailyMetrics[]>;
+  /** Running totals for each day since publication, starting with that day. */
+  fetch(post: MetricPost, today: string): Promise<DailyMetrics[]>;
 }
 
 type Sample = [key: string, kind: EngagementKind, authorName: string, authorHeadline: string, content: string];
@@ -75,22 +76,21 @@ export function mockEngagement(): EngagementProvider {
   };
 }
 
-export const utcDay = (time: Date) => time.toISOString().slice(0, 10);
-
 /** Made-up numbers that grow fast in the first days and then level off, as real posts often do. */
 export function mockMetrics(): MetricsProvider {
   return {
     source: "mock",
-    async fetch({ id, publishedAt, hasMedia }, now) {
+    async fetch({ id, publishedOn, hasMedia }, today) {
       const [a, b, c, d, e] = numbers(id) as [number, number, number, number, number];
       const reach = (300 + a * 9) * (hasMedia ? 1.4 : 1);
-      const last = Math.min(29, daysBetween(publishedAt, now));
+      const first = Date.parse(publishedOn);
+      const last = Math.min(29, Math.max(0, (Date.parse(today) - first) / DAY));
       return Array.from({ length: last + 1 }, (_, index) => {
         const share = 1 - Math.exp(-(index + 0.5) / 2.5);
         const impressions = Math.round(reach * share);
         const part = (rate: number) => Math.round(reach * rate * share);
         return {
-          day: utcDay(new Date(publishedAt.getTime() + index * DAY)),
+          day: new Date(first + index * DAY).toISOString().slice(0, 10),
           impressions,
           reactions: part(0.01 + b / 8_000),
           comments: part(0.002 + c / 40_000),
@@ -99,8 +99,4 @@ export function mockMetrics(): MetricsProvider {
       });
     },
   };
-}
-
-function daysBetween(from: Date, to: Date): number {
-  return Math.max(0, Math.round((Date.parse(utcDay(to)) - Date.parse(utcDay(from))) / DAY));
 }

@@ -4,6 +4,7 @@ import { type DailyMetrics, type MetricsProvider, mockLinkedIn, mockMetrics } fr
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { analyticsView, refreshMetrics } from "./analytics.ts";
 import { publishDuePost } from "./publishing.ts";
+import { toInstant } from "./time.ts";
 import { addUser, approvedPost } from "./test-users.ts";
 
 let handle: DbHandle;
@@ -60,8 +61,50 @@ it("fetches each post once a day and never shows it to another user", async () =
   expect(other).toMatchObject({ best: [], formats: [], totals: { impressions: 0 }, published: { real: 0, mock: 0 } });
 });
 
+it("counts a post published at 17:37 in Vancouver on that day, although it is already the next day in UTC", async () => {
+  const VANCOUVER = "America/Vancouver";
+  const published = toInstant("2027-12-22T17:37", VANCOUVER);
+  const now = toInstant("2027-12-23T18:00", VANCOUVER);
+  expect([published.toISOString().slice(0, 10), now.toISOString().slice(0, 10)]).toEqual(["2027-12-23", "2027-12-24"]);
+  await scope.account.setTimeZone(VANCOUVER);
+  await publish(scope, "Evening post", published);
+  await refreshMetrics({ db: handle.db, metrics: mockMetrics() }, now);
+
+  const view = await analyticsView(scope, 7, now);
+  expect(view.timeZone).toBe(VANCOUVER);
+  expect([view.daily[0]!.day, view.daily.at(-1)!.day]).toEqual(["2027-12-17", "2027-12-23"]);
+  expect(view.daily.filter((row) => row.impressions > 0).map((row) => row.day)).toEqual(["2027-12-22", "2027-12-23"]);
+
+  // On the evening itself, it is the last day of the range and the best one.
+  const evening = toInstant("2027-12-22T18:00", VANCOUVER);
+  await refreshMetrics({ db: handle.db, metrics: mockMetrics() }, evening);
+  const { daily } = await analyticsView(scope, 7, evening);
+  expect(daily.at(-1)!.day).toBe("2027-12-22");
+  expect(daily.reduce((a, b) => (b.impressions > a.impressions ? b : a)).day).toBe("2027-12-22");
+
+  // The period starts at midnight in Vancouver, so on its last evening the post still counts.
+  expect((await analyticsView(scope, 7, toInstant("2027-12-28T23:00", VANCOUVER))).published.mock).toBe(1);
+  expect((await analyticsView(scope, 7, toInstant("2027-12-29T00:30", VANCOUVER))).published.mock).toBe(0);
+});
+
+it("moves saved numbers to the right days after the user changes the time zone", async () => {
+  const published = toInstant("2027-12-22T17:37", "America/Vancouver");
+  const now = toInstant("2027-12-22T18:00", "America/Vancouver");
+  await publish(scope, "Evening post", published);
+  const refresh = () => refreshMetrics({ db: handle.db, metrics: mockMetrics() }, now);
+  const active = async () => (await analyticsView(scope, 7, now)).daily.filter((row) => row.impressions > 0).map((row) => row.day);
+  await refresh();
+  expect(await active()).toEqual(["2027-12-23"]);
+  for (const [timeZone, day] of [["America/Vancouver", "2027-12-22"], ["Asia/Tokyo", "2027-12-23"], ["America/Vancouver", "2027-12-22"]] as const) {
+    await scope.account.setTimeZone(timeZone);
+    await refresh();
+    expect(await active()).toEqual([day]);
+    expect(await refresh()).toBe(0);
+  }
+});
+
 it("makes up running totals that never fall", async () => {
-  const days = await mockMetrics().fetch({ id: crypto.randomUUID(), publishedAt: PUBLISHED, hasMedia: true }, new Date("2027-05-01T00:00:00Z"));
+  const days = await mockMetrics().fetch({ id: crypto.randomUUID(), publishedOn: "2027-03-08", hasMedia: true }, "2027-05-01");
   expect(days).toHaveLength(30);
   for (const [index, today] of days.entries()) {
     const before = days[index - 1];

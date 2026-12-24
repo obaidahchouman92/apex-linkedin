@@ -450,7 +450,7 @@ export const engagementDraft = pgTable(
 
 // --- Analytics ---
 
-/** The totals of one post at the end of one day (UTC). */
+/** The totals of one post at the end of one day in the user's time zone. */
 export const postMetricSnapshot = pgTable(
   "post_metric_snapshot",
   {

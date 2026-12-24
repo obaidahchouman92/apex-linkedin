@@ -38,8 +38,8 @@ export function Analytics() {
   );
 }
 
-function Report({ view }: { view: AnalyticsView }) {
-  const { published, totals, daily, best, formats, days } = view;
+export function Report({ view }: { view: AnalyticsView }) {
+  const { published, totals, daily, best, formats, days, timeZone } = view;
   const tiles = [
     { label: "Published on LinkedIn", value: published.real },
     { label: "Published (Mock)", value: published.mock },
@@ -63,7 +63,10 @@ function Report({ view }: { view: AnalyticsView }) {
         <Empty>No numbers for this period yet. They appear about 30 seconds after a post is published.</Empty>
       ) : (
         <>
-          <Card title="Performance over time (Mock)" description="What your posts gained each day, in UTC. Engagement is reactions, comments and shares together.">
+          <Card
+            title="Performance over time (Mock)"
+            description={`What your posts gained each day, in your time zone (${timeZone}). Engagement is reactions, comments and shares together.`}
+          >
             <div className="grid gap-8 lg:grid-cols-2">
               <DayChart title="Impressions" unit="impressions" points={daily.map((day) => ({ day: day.day, value: day.impressions }))} />
               <DayChart title="Engagement" unit="interactions" points={daily.map((day) => ({ day: day.day, value: engagementOf(day) }))} />

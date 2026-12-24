@@ -137,7 +137,7 @@ export function PostList({ posts, className }: { posts: PostView[]; className: s
             className="flex flex-col gap-2 rounded-card border border-line bg-surface p-4 hover:border-link focus-visible:outline-2 focus-visible:outline-link"
           >
             <span className="flex flex-wrap items-center gap-3 text-sm">
-              <StatusBadge status={post.status} provider={post.provider} />
+              <StatusBadge post={post} />
               {needsTag(post) && <MockTag />}
               {post.scheduledLocal && formatLocal(post.scheduledLocal)}
             </span>

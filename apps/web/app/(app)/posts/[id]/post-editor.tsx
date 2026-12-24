@@ -11,25 +11,28 @@ import { formatLocal } from "../../../../lib/format.ts";
 import { useApi } from "../../../../lib/use-api.ts";
 import { AiCard } from "./ai-card.tsx";
 import { MediaCard } from "./media-card.tsx";
-import { FailedCard, PublicationNote } from "./publication.tsx";
+import { FailedCard, PublicationNote, PublishingCard } from "./publication.tsx";
 import { TargetCard } from "./target-card.tsx";
 
 type Loaded = { post: PostView; versions: PostVersionView[]; publication: PublicationView | null; restricted: string[] };
 
 const REFRESH_MS = 10_000;
+/** While a post is on its way, the user is waiting for the result. */
+const FAST_REFRESH_MS = 3_000;
 type Props = { id: string; name: string; timeZone: string };
 
 export function PostEditor({ id, ...props }: Props) {
   const { data, error, reload } = useApi<Loaded>(`posts/${id}`);
   const waiting = data?.post.status === "scheduled";
+  const refreshMs = data?.post.publishing === "now" ? FAST_REFRESH_MS : REFRESH_MS;
   // The worker publishes in the background, so look for news while a post is scheduled.
   useEffect(() => {
     if (!waiting) return;
     const timer = setInterval(() => {
       if (!document.hidden) reload();
-    }, REFRESH_MS);
+    }, refreshMs);
     return () => clearInterval(timer);
-  }, [waiting, reload]);
+  }, [waiting, refreshMs, reload]);
 
   if (error && !data) return <Alert kind="error">{error}</Alert>;
   if (!data) return <Loading label="Loading post" />;
@@ -70,7 +73,7 @@ function Editor({ post, versions, publication, restricted, name, timeZone, reloa
   return (
     <>
       <PageHeader title="Post">
-        <StatusBadge status={post.status} provider={post.provider} />
+        <StatusBadge post={post} />
       </PageHeader>
       {error && <Alert kind="error">{error}</Alert>}
       {post.rejectionReason && <Alert kind="info">You rejected this version: {post.rejectionReason}</Alert>}
@@ -199,6 +202,17 @@ function NextStep({ post, publication, timeZone, changed, busy, send, click }: N
           </InlineForm>
         </Card>
       </>
+    );
+  }
+  if (post.publishing) {
+    return (
+      <PublishingCard
+        late={post.publishing === "late"}
+        provider={post.provider}
+        publication={publication}
+        busy={busy}
+        onCancel={() => void click("/unschedule", "POST")}
+      />
     );
   }
   if (post.status === "scheduled" && post.scheduledLocal) {

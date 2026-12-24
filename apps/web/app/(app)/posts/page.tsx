@@ -76,7 +76,7 @@ export default function PostsPage() {
               className="flex flex-col gap-3 rounded-card border border-line bg-surface p-5 hover:border-link focus-visible:outline-2 focus-visible:outline-link"
             >
               <span className="flex flex-wrap items-center gap-3 text-sm text-muted">
-                <StatusBadge status={post.status} provider={post.provider} />
+                <StatusBadge post={post} />
                 {post.scheduledLocal && formatLocal(post.scheduledLocal)}
               </span>
               <span className="line-clamp-3 break-words">{post.body}</span>

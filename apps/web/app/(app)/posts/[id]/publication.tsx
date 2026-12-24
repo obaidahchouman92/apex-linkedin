@@ -1,13 +1,48 @@
 "use client";
 
-import type { PublicationView } from "@apex/shared";
+import type { PostProvider, PublicationView } from "@apex/shared";
 import { useState } from "react";
 import { Alert, Button, Card } from "../../../../components/ui.tsx";
 import { formatLocal } from "../../../../lib/format.ts";
 
+type PublishingProps = {
+  late: boolean;
+  provider: PostProvider;
+  publication: PublicationView | null;
+  busy: boolean;
+  onCancel: () => void;
+};
+
+/** For an approved post whose time has come, until the worker reports a result. */
+export function PublishingCard({ late, provider, publication, busy, onCancel }: PublishingProps) {
+  const sending = publication?.state === "sending";
+  const retrying = publication?.state === "pending" && publication.error;
+  return (
+    <Card title="Publishing now">
+      {retrying ? (
+        <PublicationNote publication={publication} />
+      ) : (
+        <Alert kind="info">
+          {provider === "official" ? "Your post is approved and on its way to LinkedIn." : "Your post is approved and is being simulated."} This
+          usually takes less than a minute. You can stay here, and this page updates by itself.
+        </Alert>
+      )}
+      {late && !retrying && (
+        <Alert kind="error">
+          This is taking longer than usual. We have no result yet. Do not post it a second time. We keep trying, and this page shows the result.
+        </Alert>
+      )}
+      {!sending && (
+        <Button variant="danger" className="self-start" busy={busy} onClick={onCancel}>
+          Cancel and go back to draft
+        </Button>
+      )}
+    </Card>
+  );
+}
+
 /** Explains what is happening with a scheduled post. */
 export function PublicationNote({ publication }: { publication: PublicationView | null }) {
-  if (publication?.state === "sending") return <Alert kind="info">Publishing now…</Alert>;
   if (publication?.state === "pending" && publication.error) {
     return (
       <Alert kind="info">

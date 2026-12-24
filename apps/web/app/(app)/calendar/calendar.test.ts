@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { MonthGrid, PostList } from "./calendar.tsx";
 
 const post = (status: PostView["status"], provider: PostView["provider"]): PostView => ({
-  id: `${status}-${provider}`, body: "Hello", status, provider, statusLabel: statusLabel(status, provider), origin: "manual",
+  id: `${status}-${provider}`, body: "Hello", status, provider, statusLabel: statusLabel(status, provider), publishing: null, origin: "manual",
   revision: 1, contentHash: "x", scheduledLocal: "2027-06-10T09:00", media: null, rejectionReason: null, updatedAt: "",
 });
 const views = {

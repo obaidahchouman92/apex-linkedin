@@ -1,6 +1,6 @@
 "use client";
 
-import { type PostProvider, type PostStatus, statusLabel } from "@apex/shared";
+import type { PostView } from "@apex/shared";
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
@@ -139,7 +139,7 @@ export function Select({ label, children, ...props }: SelectProps) {
   );
 }
 
-export function StatusBadge({ status, provider }: { status: PostStatus; provider: PostProvider }) {
+export function StatusBadge({ post: { status, statusLabel } }: { post: Pick<PostView, "status" | "statusLabel"> }) {
   const styles = {
     draft: "bg-tint text-muted",
     pending_approval: "bg-line text-link",
@@ -149,7 +149,7 @@ export function StatusBadge({ status, provider }: { status: PostStatus; provider
   }[status];
   return (
     <span className={`inline-block rounded-pill px-3 py-1 text-xs font-medium whitespace-nowrap ${styles}`}>
-      {statusLabel(status, provider)}
+      {statusLabel}
     </span>
   );
 }

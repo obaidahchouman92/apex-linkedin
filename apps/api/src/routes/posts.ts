@@ -26,6 +26,7 @@ import {
   type PostView,
   PUBLISH_ERRORS,
   type PublicationView,
+  publishingState,
   rejectInput,
   resolveInput,
   revisionInput,
@@ -43,12 +44,14 @@ function mediaView(media: Media): MediaView {
 }
 
 export function postView(post: Post, timeZone: string): PostView {
+  const publishing = publishingState(post.status, post.scheduledAt);
   return {
     id: post.id,
     body: post.body,
     status: post.status,
     provider: post.provider,
-    statusLabel: statusLabel(post.status, post.provider),
+    statusLabel: publishing ? "Publishing" : statusLabel(post.status, post.provider),
+    publishing,
     origin: post.origin,
     revision: post.revision,
     contentHash: postHash(post),

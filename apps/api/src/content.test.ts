@@ -209,6 +209,21 @@ describe("posts and calendar", () => {
     expect((await a.post("/api/posts", { body: "x".repeat(3001) })).statusCode).toBe(400);
   });
 
+  it("says that a post is being published, instead of scheduled, once its time has come", async () => {
+    const draft = (await a.post("/api/posts", { body: "Right now" })).json().post as PostView;
+    const pending = (await a.post(`/api/posts/${draft.id}/submit`, { revision: draft.revision })).json().post as PostView;
+    const now = (await a.post(`/api/posts/${draft.id}/approve`, { contentHash: pending.contentHash, localTime: null })).json().post;
+    expect(now).toMatchObject({ status: "scheduled", statusLabel: "Publishing", publishing: "now" });
+
+    const later = await scheduled(a, "Next year");
+    expect(later).toMatchObject({ statusLabel: "Scheduled", publishing: null });
+
+    // The worker has not sent it for some minutes, so the user should know.
+    await t.db.update(schema.post).set({ scheduledAt: new Date(Date.now() - 3 * 60_000) }).where(eq(schema.post.id, draft.id));
+    expect((await a.get(`/api/posts/${draft.id}`)).json().post).toMatchObject({ statusLabel: "Publishing", publishing: "late" });
+    await a.delete(`/api/posts/${draft.id}`);
+  });
+
   it("starts with the time zone of the device, and never replaces a choice", async () => {
     const client = await t.signedInUser("device@example.com");
     const zone = async () => (await client.get("/api/me")).json().timeZone;

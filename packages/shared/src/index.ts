@@ -25,6 +25,13 @@ export function statusLabel(status: PostStatus, provider: PostProvider): string 
   return status === "published" && provider === "mock" ? "Published (Mock)" : STATUS_LABELS[status];
 }
 
+const LATE_MS = 2 * 60_000;
+/** An approved post whose time has come is on its way. The worker looks every 30 seconds, so minutes mean a problem. */
+export function publishingState(status: PostStatus, scheduledAt: Date | null, now = new Date()): "now" | "late" | null {
+  if (status !== "scheduled" || !scheduledAt || scheduledAt > now) return null;
+  return now.getTime() - scheduledAt.getTime() > LATE_MS ? "late" : "now";
+}
+
 /** Null for simulated posts, and when LinkedIn did not return an ID. */
 export function linkedInPostUrl(id: string | null): string | null {
   return id && /^urn:li:(share|ugcPost):\d+$/.test(id) ? `https://www.linkedin.com/feed/update/${id}/` : null;
@@ -142,6 +149,8 @@ export type PostView = {
   status: PostStatus;
   provider: PostProvider;
   statusLabel: string;
+  /** Set while an approved post is on its way. "late" when it takes longer than it should. */
+  publishing: "now" | "late" | null;
   origin: "manual" | "ai";
   revision: number;
   contentHash: string;

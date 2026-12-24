@@ -19,7 +19,7 @@ Checked against official LinkedIn documentation on 22 December 2026. One live te
 
 - Use `POST https://api.linkedin.com/rest/posts`. The [Posts API](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api?view=li-lms-2026-11) says it replaces `ugcPosts`.
 - Required headers: `Authorization`, `Linkedin-Version: YYYYMM`, `X-Restli-Protocol-Version: 2.0.0`, `Content-Type: application/json`.
-- Success is `201`, with the post ID in the `x-restli-id` response header. We save it and link to `https://www.linkedin.com/feed/update/<post ID>/`. LinkedIn documents this address for `ugcPost` IDs only, so for `share` IDs it needs a live check.
+- Success is `201`, with the post ID in the `x-restli-id` response header. We save it and link to `https://www.linkedin.com/feed/update/<post ID>/`. LinkedIn documents this address for `ugcPost` IDs only, but the link also opened the owner's real post on 23 December.
 - [Visibility](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/post-api-schema?view=li-lms-2026-11) can be `CONNECTIONS`, `PUBLIC`, `LOGGED_IN` or `CONTAINER`.
 - [Documents](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/documents-api?view=li-lms-2026-11): PDF, PPT, PPTX, DOC or DOCX, up to 100 MB and 300 pages.
 - [Images](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/images-api?view=li-lms-2026-11): JPG, PNG or GIF, under 36,152,320 pixels.

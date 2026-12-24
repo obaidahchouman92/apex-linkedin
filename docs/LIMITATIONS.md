@@ -29,7 +29,7 @@
 - **There is no storage limit per user.** Uploads are limited per minute.
 - **Users cannot delete their account or download their data** in the app.
 - **Backups are not set up** by this project.
-- **Production only simulates posts.** Real LinkedIn publishing is switched on in development, for one allowlisted account.
+- **Real publishing in production is open to every confirmed account,** each to its own LinkedIn. Until another person has tried it, it is tested only with the owner's account.
 - **No automatic browser tests.** The end-to-end test uses the API and the worker, and pages were checked by hand.
 
 ## Incomplete because of LinkedIn

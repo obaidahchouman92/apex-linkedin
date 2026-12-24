@@ -16,13 +16,13 @@ Use your own test account for steps 1 to 4, then the demo account.
 6. **Create with AI.** Write an idea, add a link or document, choose two variations. Point out the knowledge entries that were used.
 7. **Media.** Add an infographic or a carousel, and correct one word.
 8. **Approval.** Approve and schedule. Then change one word, and show that the approval is gone.
-9. **Calendar.** Month and list, time zone.
-10. **Publish.** Approve and publish now. After about 30 seconds it shows "Published (Mock)".
+9. **Calendar.** Month and list, time zone, and the "Mock" tag on simulated posts.
+10. **Publish.** Approve and publish now. It shows "Publishing", and after about 30 seconds "Published (Mock)", without a reload.
 11. **Errors.** Open the failed sample post and show the reason. Publish a post with `#mock-timeout` to show "Check LinkedIn first".
 12. **Engagement.** Answer a comment. Then draft an answer to the sample message that asks for a password.
-13. **Analytics.** Point out the "Mock" labels. Get recommendations.
+13. **Analytics.** Point out the "Mock" labels, and that real posts are counted but have no statistics. Get recommendations.
 14. **Assistant.** Ask the four example questions from the brief, then a follow-up question.
-15. **LinkedIn.** Show the connection page with your own account, and a post that is already on LinkedIn.
+15. **LinkedIn.** Sign in to production with your own account. Show the connection page and a real post, then open it with "View on LinkedIn".
 16. **Phone size.** Make the window narrow and open the menu.
 
 ## Part 2: code

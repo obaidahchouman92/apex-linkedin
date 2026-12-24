@@ -53,6 +53,7 @@ The end-to-end test uses the real API and the real worker code. It does not clic
 | Alert emails after a failed simulated post and after stopping and restarting the worker, on Railway | 23 December |
 | Demo account on Railway: reset and sign-in | 23 December |
 | 2FA with an authenticator app on a phone, on Railway | 23 December |
+| Production on Railway: LinkedIn connection, a real text post, and its "View on LinkedIn" link | 23 December |
 | Production on Railway: registration email, AI post, infographic after reload, simulated publishing, demo sign-in | 23 December |
 
 ## Not checked yet

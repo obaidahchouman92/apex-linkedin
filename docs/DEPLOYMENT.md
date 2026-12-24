@@ -17,7 +17,7 @@ Production was made as a copy of development. After a copy:
 
 Development updates after every push to `main`. Production changes only when the owner deploys it.
 
-Production has no LinkedIn app settings and `LINKEDIN_PUBLISHING_ENABLED` is `false`, so it can only simulate posts. Real publishing is available in development, for the accounts in the allowlist.
+Real publishing is on in both environments. In production, `LINKEDIN_PUBLISH_ALLOWLIST` is `*`, so every confirmed account can publish to its own LinkedIn. In development, only the listed accounts can. The demo account never can.
 
 ## Services
 

@@ -4,11 +4,14 @@ import { RuleError } from "./rule-error.ts";
 
 /** Set only in the server settings. Real publishing is off without it. */
 export type RealPublishing = { enabled: boolean; allowlist: readonly string[] };
+/** In the list, this means every account with a confirmed email. */
+const EVERYONE = "*";
 type Person = { email: string; emailVerified: boolean; isDemo: boolean };
 
 /** The one rule for real publishing. The API and the worker both ask it. */
 export function mayPublishForReal(policy: RealPublishing | undefined, { email, emailVerified, isDemo }: Person): boolean {
-  return policy?.enabled === true && !isDemo && emailVerified && policy.allowlist.includes(email.toLowerCase());
+  if (policy?.enabled !== true || isDemo || !emailVerified) return false;
+  return policy.allowlist.includes(EVERYONE) || policy.allowlist.includes(email.toLowerCase());
 }
 
 const WARN_DAYS = 7;

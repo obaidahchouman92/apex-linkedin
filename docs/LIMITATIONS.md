@@ -3,7 +3,7 @@
 ## Limitations
 
 - **Posts can go out up to about 30 seconds late,** because the worker checks the schedule every 30 seconds.
-- **Real publishing is limited on purpose.** It is off by default and works only for listed accounts. Posts are visible to connections only, not to everyone.
+- **Real publishing is limited on purpose.** It is off by default and works only for listed accounts, unless the owner opens it to every confirmed account with `*`. LinkedIn allows [150 requests a day per member](https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin). Posts are visible to connections only, not to everyone.
 - **A LinkedIn connection lasts about 60 days.** LinkedIn gives automatic renewal only to selected partners. The app warns a week before the end, but does not send an email about it.
 - **Mentions are posted as plain text.** Hashtags work.
 - **We cannot see whether LinkedIn has finished processing a file.** If it refuses a post for that reason, the post fails and the user can try again.

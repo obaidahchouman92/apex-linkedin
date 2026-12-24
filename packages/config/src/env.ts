@@ -50,7 +50,7 @@ const auth = {
 /** Everything is optional, and real publishing is off unless somebody switches it on. */
 const linkedIn = {
   LINKEDIN_PUBLISHING_ENABLED: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
-  /** Email addresses of the app accounts that may publish for real, separated by commas. */
+  /** Email addresses of the app accounts that may publish for real, separated by commas. A single * means every confirmed account. */
   LINKEDIN_PUBLISH_ALLOWLIST: z
     .string()
     .default("")

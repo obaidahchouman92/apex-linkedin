@@ -54,6 +54,16 @@ describe("who may publish for real", () => {
     expect(mayPublishForReal(on, { ...user, isDemo: true })).toBe(false);
     expect(mayPublishForReal(undefined, user)).toBe(false);
   });
+
+  it("can be opened to every confirmed account, but never to the demo account", () => {
+    const everyone = { enabled: true, allowlist: ["*"] };
+    expect(mayPublishForReal(everyone, { ...user, email: "anyone@example.com" })).toBe(true);
+    expect(mayPublishForReal(everyone, { ...user, emailVerified: false })).toBe(false);
+    expect(mayPublishForReal(everyone, { ...user, isDemo: true })).toBe(false);
+    expect(mayPublishForReal({ ...everyone, enabled: false }, user)).toBe(false);
+    // Only a star on its own means everybody.
+    expect(mayPublishForReal({ enabled: true, allowlist: ["*@example.com"] }, user)).toBe(false);
+  });
 });
 
 describe("choosing LinkedIn", () => {
@@ -105,6 +115,22 @@ describe("publishing", () => {
       connection: { memberId: "member-1", invalid: false },
     });
     expect(await scope.posts.get(post.id)).toMatchObject({ status: "published", provider: "official" });
+  });
+
+  it("sends each person's post with their own connection when everyone may publish", async () => {
+    const everyone = { enabled: true, allowlist: ["*"] };
+    const first = await officialPost();
+    const firstUser = scope.userId;
+    scope = await addUser(handle.db);
+    await addConnection(scope, "member-2");
+    const pending = await submitPost(scope, ...(await officialDraft().then((post) => [post.id, post.revision] as const)));
+    await approvePost(scope, pending.id, { contentHash: postHash(pending), localTime: null }, clock);
+    expect(await publish(first.id, everyone)).toBe("published");
+    expect(await publish(pending.id, everyone)).toBe("published");
+    expect(calls.map(({ userId, targetAccount, connection }) => [userId, targetAccount, connection?.memberId])).toEqual([
+      [firstUser, "urn:li:person:member-1", "member-1"],
+      [scope.userId, "urn:li:person:member-2", "member-2"],
+    ]);
   });
 
   it("never uses the connection of another user", async () => {

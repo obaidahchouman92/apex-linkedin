@@ -59,4 +59,6 @@ Each fix has a test.
 | Secrets in logs | Redaction, no values in errors | `config.test.ts` |
 | Misuse of the demo account | Real publishing refused by API, worker and database | `demo.test.ts`, `real-publishing.test.ts` |
 
+**Accepted by the owner on 23 December 2026:** real publishing can be opened to every confirmed account with `LINKEDIN_PUBLISH_ALLOWLIST=*`. Anyone who registers can then post through our LinkedIn app, but only to the LinkedIn account they connected, and only after approving the post. If somebody misuses it, LinkedIn could restrict the app. `LINKEDIN_PUBLISHING_ENABLED=false` stops it for everyone at once.
+
 Searches found no raw HTML output, no dynamic code, and no database access from routes outside the data layer.

@@ -18,7 +18,7 @@ const signIn = async () => {
 };
 
 beforeAll(async () => {
-  t = await startTestApp({ linkedIn: { realPublishing: { enabled: true, allowlist: [DEMO_EMAIL] } } });
+  t = await startTestApp({ linkedIn: { realPublishing: { enabled: true, allowlist: [DEMO_EMAIL, "*"] } } });
 }, 30_000);
 afterAll(() => t.stop());
 

@@ -63,7 +63,7 @@ Create three services from the same GitHub repository. Leave **Root Directory** 
 | `LINKEDIN_TOKEN_KEY` | – | generated, see below | `${{api.LINKEDIN_TOKEN_KEY}}` |
 | `LINKEDIN_TOKEN_KEY_VERSION` | – | optional, `1` if empty | same as api |
 | `LINKEDIN_PUBLISHING_ENABLED` | – | optional, `false` if empty | `${{api.LINKEDIN_PUBLISHING_ENABLED}}` |
-| `LINKEDIN_PUBLISH_ALLOWLIST` | – | app account emails, separated by commas | `${{api.LINKEDIN_PUBLISH_ALLOWLIST}}` |
+| `LINKEDIN_PUBLISH_ALLOWLIST` | – | app account emails, separated by commas, or `*` for every confirmed account | `${{api.LINKEDIN_PUBLISH_ALLOWLIST}}` |
 
 For the files, choose **Create**, then **Bucket**, once in each environment. Use a separate bucket and a separate OpenRouter key for development and production.
 
@@ -90,7 +90,7 @@ The API and the worker do not start until all of their required variables are se
 1. Open the app on the [LinkedIn developer site](https://www.linkedin.com/developers/apps), then **Auth**.
 2. Under **Authorized redirect URLs**, add `https://<web domain>/api/linkedin/callback`. It must match exactly.
 3. Set the LinkedIn variables above. Set the `api` variables first, because the worker refers to them.
-4. Connecting an account works without `LINKEDIN_PUBLISHING_ENABLED`. Real posts need that switch **and** the user's email in the list.
+4. Connecting an account works without `LINKEDIN_PUBLISHING_ENABLED`. Real posts need that switch **and** the user's email in the list. The value `*` opens it to every account with a confirmed email, but never to the demo account. Each person posts only to the LinkedIn account they connected.
 
 To stop all real publishing at once, set `LINKEDIN_PUBLISHING_ENABLED` to `false`.
 

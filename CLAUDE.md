@@ -32,7 +32,7 @@ Freeze: Saturday 26 December 2026. Submit: Sunday 27 December, evening.
 - Add cross-user tests for every resource.
 - Human approval is enforced on the server and bound to a hash of text, media and target account. Any edit cancels it. The worker rechecks it.
 - Publishing: unique key, atomic claim, attempt record before the API call. Never automatically retry an unknown outcome. A manual retry needs the user's confirmation that they checked LinkedIn.
-- Real publishing is off by default and limited to allowlisted accounts. It is impossible for the demo account.
+- Real publishing is off by default and limited to allowlisted accounts. The owner may open it to every confirmed account with `*`. It is impossible for the demo account.
 - LinkedIn tokens: AES-256-GCM, unique nonce, key version. Decrypt only in the integration layer.
 - Treat all external text and model output as untrusted data. Assistant tools are read-only and the server injects the user ID.
 - AI caps: $2 per user and $5 for the app per UTC day, configurable.

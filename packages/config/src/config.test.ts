@@ -64,6 +64,7 @@ describe("LinkedIn settings", () => {
         LINKEDIN_PUBLISHING_ENABLED: true,
         LINKEDIN_PUBLISH_ALLOWLIST: ["owner@example.com", "b@example.com"],
       });
+      expect(loadConfig(schema, { ...on, LINKEDIN_PUBLISH_ALLOWLIST: " * " })).toMatchObject({ LINKEDIN_PUBLISH_ALLOWLIST: ["*"] });
       expect(() => loadConfig(schema, { ...on, LINKEDIN_PUBLISHING_ENABLED: "yes" })).toThrow(/LINKEDIN_PUBLISHING_ENABLED/);
     }
   });

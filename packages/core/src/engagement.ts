@@ -24,9 +24,9 @@ function sameRevision({ draft }: EngagementEntry, revision: number) {
   }
 }
 
-/** Loads new activity. Items that we already have stay as they are. */
+/** Loads new activity. Items that we already have stay as they are. Posts that are really on LinkedIn get no sample comments. */
 export async function loadEngagement(scope: UserScope, provider: EngagementProvider, now = new Date()): Promise<number> {
-  const published = await scope.posts.list({ status: "published", offset: 0 });
+  const published = await scope.posts.list({ status: "published", provider: "mock", offset: 0 });
   const items = await provider.fetch(published.rows.map((post) => post.id), now);
   return scope.engagement.add(items.map((item) => ({ ...item, source: provider.source })));
 }

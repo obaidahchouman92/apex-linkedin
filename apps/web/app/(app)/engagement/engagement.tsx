@@ -83,7 +83,7 @@ export function Engagement() {
       {data?.items.length === 0 && (
         <Empty>
           {kind === "comment"
-            ? "No comments yet. Publish a post, then load sample activity."
+            ? "No comments yet. Sample comments appear only on simulated posts. Simulate a post, then load sample activity."
             : "Nothing here yet. Load sample activity to try it."}
         </Empty>
       )}

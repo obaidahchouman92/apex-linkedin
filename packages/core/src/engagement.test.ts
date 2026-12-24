@@ -1,10 +1,11 @@
 import { type DbHandle, schema, type UserScope } from "@apex/db";
 import { openLocalDb } from "@apex/db/local";
-import { type EngagementProvider, mockEngagement } from "@apex/integrations";
+import { type EngagementProvider, mockEngagement, mockLinkedIn } from "@apex/integrations";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { addPastedPost, approveReply, discardReply, loadEngagement, replyHash, saveReply, sendReply } from "./engagement.ts";
-import { addUser } from "./test-users.ts";
+import { publishDuePost } from "./publishing.ts";
+import { addUser, approvedPost, publishForReal } from "./test-users.ts";
 
 let handle: DbHandle;
 let scope: UserScope;
@@ -28,6 +29,31 @@ const hashOf = async (id: string) => {
   const { item, draft } = (await scope.engagement.get(id))!;
   return replyHash(item, draft!);
 };
+
+describe("sample comments", () => {
+  const comments = async () => (await scope.engagement.list({ kind: "comment", offset: 0 })).rows.map((row) => row.item);
+
+  it("appear only on simulated posts, never on posts that are really on LinkedIn", async () => {
+    const simulated = await approvedPost(scope, "Simulated");
+    await publishDuePost({ db: handle.db, publishers: { mock: mockLinkedIn() } }, simulated.id);
+    // More real posts than one page, so they cannot push the simulated one out.
+    for (let index = 0; index < 21; index += 1) await publishForReal(handle.db, scope, `Real ${index}`);
+    expect(await loadEngagement(scope, provider)).toBe(2);
+    expect((await comments()).map((item) => item.postId)).toEqual([simulated.id, simulated.id]);
+  });
+
+  it("that an earlier version put on a real post are hidden and cannot be answered", async () => {
+    const real = await publishForReal(handle.db, scope, "Real");
+    const [sample] = (await provider.fetch([real], new Date())).filter((item) => item.kind === "comment");
+    const before = (await scope.engagement.list({ offset: 0 })).total;
+    await scope.engagement.add([{ ...sample!, source: "mock" }]);
+    expect(await comments()).toEqual([]);
+    expect((await scope.engagement.list({ offset: 0 })).total).toBe(before);
+    const [row] = await handle.db.select().from(schema.engagementItem).where(eq(schema.engagementItem.postId, real));
+    expect(await scope.engagement.get(row!.id)).toBeNull();
+    await expect(write(row!.id)).rejects.toThrow("does not exist");
+  });
+});
 
 describe("approval of answers", () => {
   it("never sends without an approval", async () => {

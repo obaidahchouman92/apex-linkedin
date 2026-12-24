@@ -3,10 +3,9 @@ import { openLocalDb } from "@apex/db/local";
 import { type DailyMetrics, type MetricsProvider, mockLinkedIn, mockMetrics } from "@apex/integrations";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { analyticsView, refreshMetrics } from "./analytics.ts";
-import { approvePost, createPost, postHash, setPostTarget, submitPost } from "./posts.ts";
 import { publishDuePost } from "./publishing.ts";
 import { toInstant } from "./time.ts";
-import { addConnection, addUser, approvedPost } from "./test-users.ts";
+import { addUser, approvedPost, publishForReal } from "./test-users.ts";
 
 let handle: DbHandle;
 let scope: UserScope;
@@ -21,17 +20,6 @@ const publish = async (owner = scope, body = "Hello", at = PUBLISHED) => {
   const post = await approvedPost(owner, body, at);
   await publishDuePost({ db: handle.db, publishers: { mock: mockLinkedIn() }, now: () => at }, post.id);
   return post.id;
-};
-/** A post that a pretend LinkedIn accepted as a real one. */
-const publishForReal = async (body: string, at = PUBLISHED) => {
-  await addConnection(scope, "member-1", at);
-  const draft = await createPost(scope, body);
-  const target = await setPostTarget(scope, draft.id, draft.revision, "official");
-  const pending = await submitPost(scope, draft.id, target.revision);
-  await approvePost(scope, draft.id, { contentHash: postHash(pending), localTime: null }, at);
-  const official = { publish: async () => ({ kind: "published" as const, externalId: "urn:li:share:1" }) };
-  await publishDuePost({ db: handle.db, publishers: { official }, realPublishing: { enabled: true, allowlist: ["*"] }, now: () => at }, draft.id);
-  return draft.id;
 };
 /** Fixed running totals per post. */
 const fixed = (numbers: Record<string, DailyMetrics[]>): MetricsProvider => ({ source: "mock", fetch: async ({ id }) => numbers[id] ?? [] });
@@ -55,7 +43,7 @@ it("adds up daily gains, not running totals", async () => {
 });
 
 it("never invents numbers for a post that is really on LinkedIn, and leaves it out of totals and rankings", async () => {
-  const real = await publishForReal("Real post");
+  const real = await publishForReal(handle.db, scope, "Real post", PUBLISHED);
   const mock = await publish(scope, "Simulated post");
   const asked: string[] = [];
   const metrics: MetricsProvider = {

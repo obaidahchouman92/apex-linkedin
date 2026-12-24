@@ -1,4 +1,4 @@
-import type { BrandProfile, KnowledgeInput, KnowledgeType, PostStatus } from "@apex/shared";
+import type { BrandProfile, KnowledgeInput, KnowledgeType, PostProvider, PostStatus } from "@apex/shared";
 import { and, asc, desc, eq, getTableColumns, gte, ilike, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import type { Db } from "./client.ts";
@@ -166,10 +166,11 @@ export function contentScope(db: Db, userId: string) {
     },
 
     posts: {
-      list: async (filter: { q?: string | undefined; status?: PostStatus | undefined; offset: number }) => {
+      list: async (filter: { q?: string | undefined; status?: PostStatus | undefined; provider?: PostProvider; offset: number }) => {
         const where = and(
           eq(post.userId, userId),
           filter.status && eq(post.status, filter.status),
+          filter.provider && eq(post.provider, filter.provider),
           matches(filter.q, post.search, post.body),
         );
         const rows = await db

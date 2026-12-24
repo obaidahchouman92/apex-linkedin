@@ -1,5 +1,5 @@
 import type { EngagementKind } from "@apex/shared";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, notInArray, or, sql } from "drizzle-orm";
 import type { Db } from "./client.ts";
 import { PAGE_SIZE } from "./content-scope.ts";
 import { engagementDraft, engagementItem, post } from "./schema.ts";
@@ -11,7 +11,10 @@ export type NewEngagementItem = Omit<EngagementItem, "id" | "userId">;
 
 /** Comments, messages and the answers of one user. Part of `userScope`. */
 export function engagementScope(db: Db, userId: string) {
-  const ownItem = (id: string) => and(eq(engagementItem.userId, userId), eq(engagementItem.id, id));
+  /** Comments are samples, so they stay hidden on posts that are really on LinkedIn. */
+  const realPosts = db.select({ id: post.id }).from(post).where(and(eq(post.userId, userId), eq(post.provider, "official")));
+  const own = and(eq(engagementItem.userId, userId), or(isNull(engagementItem.postId), notInArray(engagementItem.postId, realPosts)));
+  const ownItem = (id: string) => and(own, eq(engagementItem.id, id));
   const ownDraft = (id: string) => and(eq(engagementDraft.userId, userId), eq(engagementDraft.id, id));
   const entries = () =>
     db
@@ -22,7 +25,7 @@ export function engagementScope(db: Db, userId: string) {
 
   return {
     list: async (filter: { kind?: EngagementKind | undefined; offset: number }) => {
-      const where = and(eq(engagementItem.userId, userId), filter.kind && eq(engagementItem.kind, filter.kind));
+      const where = and(own, filter.kind && eq(engagementItem.kind, filter.kind));
       const rows: EngagementEntry[] = await entries()
         .where(where)
         .orderBy(desc(engagementItem.receivedAt), desc(engagementItem.id))

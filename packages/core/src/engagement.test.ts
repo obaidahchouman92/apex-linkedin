@@ -36,8 +36,11 @@ describe("sample comments", () => {
   it("appear only on simulated posts, never on posts that are really on LinkedIn", async () => {
     const simulated = await approvedPost(scope, "Simulated");
     await publishDuePost({ db: handle.db, publishers: { mock: mockLinkedIn() } }, simulated.id);
-    // More real posts than one page, so they cannot push the simulated one out.
-    for (let index = 0; index < 21; index += 1) await publishForReal(handle.db, scope, `Real ${index}`);
+    // More real posts than one page, so they cannot push the simulated one out. Copies, because publishing each one is slow.
+    const { body, status, provider: target, targetAccount } = (await scope.posts.get(await publishForReal(handle.db, scope, "Real")))!;
+    const copy = { userId: scope.userId, body, status, provider: target, targetAccount, updatedAt: new Date(Date.now() + 1_000) };
+    await handle.db.insert(schema.post).values(Array.from({ length: 20 }, () => copy));
+    expect((await scope.posts.list({ status: "published", provider: "official", offset: 0 })).total).toBe(21);
     expect(await loadEngagement(scope, provider)).toBe(2);
     expect((await comments()).map((item) => item.postId)).toEqual([simulated.id, simulated.id]);
   });

@@ -2,7 +2,7 @@
 
 import type { PostVersionView, PostView, PublicationView } from "@apex/shared";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { InlineForm } from "../../../../components/inline-form.tsx";
 import { PostPreview, PostText } from "../../../../components/post-text.tsx";
 import { Alert, Button, buttonLink, Card, Field, Loading, PageHeader, StatusBadge } from "../../../../components/ui.tsx";
@@ -13,6 +13,7 @@ import { AiCard } from "./ai-card.tsx";
 import { MediaCard } from "./media-card.tsx";
 import { FailedCard, PublicationNote, PublishingCard } from "./publication.tsx";
 import { TargetCard } from "./target-card.tsx";
+import { otherVersions } from "./versions.ts";
 
 type Loaded = { post: PostView; versions: PostVersionView[]; publication: PublicationView | null; restricted: string[] };
 
@@ -45,8 +46,23 @@ function Editor({ post, versions, publication, restricted, name, timeZone, reloa
   const [body, setBody] = useState(post.body);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [loaded, setLoaded] = useState<{ body: string }>();
+  const writing = useRef<HTMLDivElement>(null);
   const changed = body !== post.body;
   const locked = post.status === "published";
+  const others = otherVersions(versions, loaded?.body ?? post.body);
+
+  // The text is far above the list of versions, so take the user there.
+  useEffect(() => {
+    if (!loaded) return;
+    writing.current?.scrollIntoView({ block: "start" });
+    writing.current?.querySelector("textarea")?.focus({ preventScroll: true });
+  }, [loaded]);
+
+  function load(version: PostVersionView) {
+    setBody(version.body);
+    setLoaded({ body: version.body });
+  }
 
   /** Returns an error message, or nothing on success. Forms show the message next to their button. */
   async function send(path: string, method: string, payload: object = {}) {
@@ -81,8 +97,11 @@ function Editor({ post, versions, publication, restricted, name, timeZone, reloa
         <Alert kind="error">Check this text. It mentions topics that your brand profile restricts: {restricted.join(", ")}.</Alert>
       )}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-        <div className="flex flex-col gap-6">
+        <div ref={writing} className="flex scroll-mt-6 flex-col gap-6">
           <Card title="Write">
+            {changed && loaded?.body === body && (
+              <Alert kind="info">This is the version you loaded. Click &ldquo;Save changes&rdquo; to keep it.</Alert>
+            )}
             <PostText value={body} onChange={setBody} disabled={locked} />
             {changed && post.status === "scheduled" && (
               <Alert kind="info">Saving this change cancels the approval and the scheduled time.</Alert>
@@ -113,14 +132,14 @@ function Editor({ post, versions, publication, restricted, name, timeZone, reloa
         </div>
         <div className="flex flex-col gap-6">
           <PostPreview name={name} body={body} media={post.media} />
-          {versions.length > 1 && (
+          {others.length > 0 && (
             <Card title="Other versions" description="AI variations and earlier texts. Load one, then save it.">
               <ul className="flex flex-col divide-y divide-line">
-                {versions.slice(1).map((version, index) => (
+                {others.map((version, index) => (
                   <li key={version.id} className="flex items-center justify-between gap-4 py-3">
                     <p className="line-clamp-2 min-w-0 text-sm break-words text-muted">{version.body}</p>
-                    <Button variant="secondary" disabled={locked} onClick={() => setBody(version.body)}>
-                      Load<span className="sr-only"> version {versions.length - index - 1}</span>
+                    <Button variant="secondary" disabled={locked} onClick={() => load(version)}>
+                      Load<span className="sr-only"> version {index + 1}</span>
                     </Button>
                   </li>
                 ))}

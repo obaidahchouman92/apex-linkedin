@@ -59,7 +59,7 @@ Numbers follow the sections of the project brief.
 | 3.1b | OpenRouter | One server-side client | Code search | Working | `packages/ai/src/openrouter.ts` is the only AI client. Live requests by the owner on 22 and 23 December |
 | 3.1c | Evaluate Postiz | `docs/decisions/001-publishing.md` | Document | Working | `docs/decisions/001-publishing.md` |
 | 3.1d | Own jobs and scheduling | BullMQ and our worker | Reconciliation test | Working | `packages/core/src/publishing.test.ts`; `publishing.int.test.ts`, green in CI |
-| 3.1e | GitHub | Private repository with CI | CI run | Working | All CI jobs green on commit `3962080` |
+| 3.1e | GitHub | Repository with CI. Private during development, public since 25 December for the review | CI run | Working | All CI jobs green on commit `91b800f` |
 | 3.2a | APEX branding | One theme file | Visual review | Working | Signed-in pages checked in the browser on 23 December. Uses website-derived brand files, because no official set was provided |
 | 3.2b | Responsive, consistent, clear navigation | Shared components | Browser checks at 3 sizes | Working | Signed-in pages checked at desktop, tablet and phone width, last on 23 December. No page is wider than the screen |
 | 3.2c | Loading, success, error, empty states | Shared state components | Browser checks | Working | Filled, empty and error states checked in the browser on 23 December, also with the API switched off |
@@ -72,7 +72,7 @@ Numbers follow the sections of the project brief.
 
 | # | Requirement | Output | Status |
 |---|---|---|---|
-| 4.1a | Deployment, URL, demo login, repository | Live app; credentials shared privately by the owner | In progress. Development and production are live, each with a demo account. The owner still has to invite the reviewers and send the demo password |
+| 4.1a | Deployment, URL, demo login, repository | Live app; credentials shared privately by the owner | In progress. Development and production are live, each with a demo account. The repository is public. The owner still has to send the demo password |
 | 4.1b | README, architecture, choices, database, workflows, integrations | `README.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md` | Working |
 | 4.1c | Variables, install, deployment, test results, tools, costs | `.env.example`, `docs/DEPLOYMENT.md`, `docs/TESTING.md`, `docs/COSTS.md` | Working |
 | 4.1d | Limitations and future work | `docs/LIMITATIONS.md` | Working |
